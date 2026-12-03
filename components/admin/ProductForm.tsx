@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { ImageViewer } from '@/components/admin/ImageViewer'
 import { Input } from '@/components/ui/Input'
 import { GuideEditor } from '@/components/admin/GuideEditor'
 import type { Guide } from '@/lib/guide'
@@ -146,6 +147,7 @@ export function ProductForm({
   productId?: string
 }) {
   const router = useRouter()
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const replaceInputRef = useRef<HTMLInputElement>(null)
   const replaceIndexRef = useRef<number | null>(null)
@@ -585,15 +587,24 @@ export function ProductForm({
         <div className="space-y-3 mb-3">
           {values.images.map((img, i) => (
             <div key={img} className="flex items-start gap-3 p-3 rounded-none border border-ds-border bg-surface">
-              <div className="relative w-20 h-20 rounded-none overflow-hidden border border-ds-border flex-shrink-0">
+              <button
+                type="button"
+                onClick={() => setViewerIndex(i)}
+                aria-label={`View photo ${i + 1} larger`}
+                title="Click to view larger"
+                className="group relative w-20 h-20 rounded-none overflow-hidden border border-ds-border flex-shrink-0 cursor-zoom-in"
+              >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={img} alt={values.imageAlts[i] || ''} className="w-full h-full object-cover" />
+                <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-white text-[11px] opacity-0 group-hover:opacity-100 transition-opacity">
+                  View
+                </span>
                 {i === 0 && (
                   <span className="absolute bottom-0 inset-x-0 bg-bg/80 text-[10px] text-cream text-center py-0.5">
                     Main
                   </span>
                 )}
-              </div>
+              </button>
 
               <div className="flex-1 min-w-0">
                 <Input
@@ -605,6 +616,13 @@ export function ProductForm({
               </div>
 
               <div className="flex flex-col gap-1 pt-6">
+                <button
+                  type="button"
+                  onClick={() => setViewerIndex(i)}
+                  className="px-2 py-1 rounded-none border border-ds-border text-xs text-cream hover:bg-surface"
+                >
+                  View
+                </button>
                 <button
                   type="button"
                   onClick={() => moveImage(i, -1)}
@@ -671,6 +689,17 @@ export function ProductForm({
           Upload images
         </Button>
       </div>
+
+      {viewerIndex !== null && values.images[viewerIndex] !== undefined && (
+        <ImageViewer
+          images={values.images}
+          alts={values.imageAlts}
+          index={viewerIndex}
+          onIndexChange={setViewerIndex}
+          onAltChange={setAlt}
+          onClose={() => setViewerIndex(null)}
+        />
+      )}
 
       <div className="flex items-center gap-6">
         <label className="flex items-center gap-2 text-sm text-cream-muted cursor-pointer">
