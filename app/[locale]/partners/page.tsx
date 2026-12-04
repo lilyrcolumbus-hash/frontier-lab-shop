@@ -27,62 +27,98 @@ export default async function PartnersPage({ params }: { params: { locale: strin
     label: v.name && v.name !== 'Default' ? `${v.product.nameEn} — ${v.name}` : v.product.nameEn,
   }))
 
+  const [topTier, midTier] = PARTNER_TIERS
+  const tiers = [
+    { range: `0 to ${midTier.minOrders - 1} orders`, percent: DEFAULT_PARTNER_COMMISSION, note: 'Where everyone starts' },
+    { range: `${midTier.minOrders} to ${topTier.minOrders - 1} orders`, percent: midTier.percent, note: 'Your rate goes up' },
+    { range: `${topTier.minOrders}+ orders`, percent: topTier.percent, note: 'Top rate' },
+  ]
+  const steps = [
+    { title: 'Sign up below', text: 'Pick your code and add your PayPal email. It takes two minutes.' },
+    { title: 'Share your link', text: 'It works on any page: the shop, a product or a guide. Your private dashboard tracks every sale.' },
+    { title: 'Get paid', text: `Each commission becomes payable ${COMMISSION_HOLD_DAYS} days after the order. We pay monthly by PayPal once you reach $${MIN_PAYOUT_CENTS / 100}.` },
+  ]
+  const goodToKnow = [
+    'Commission is a percent of the order subtotal after any discount. Shipping and tax are not included.',
+    'Refunded or cancelled orders earn nothing, and neither do orders you place yourself.',
+    'PayPal fees come out of your payment.',
+    'Please say clearly that your link is an affiliate link whenever you share it.',
+  ]
+
   return (
     <div className="pt-20 min-h-screen">
-      <div className="border-b border-ds-border bg-surface py-16">
-        <div className="max-w-xl mx-auto px-4 sm:px-6">
-          <span className="inline-block font-mono text-[10px] uppercase tracking-[0.25em] px-3 py-1 border border-amber/30 text-amber mb-4">
+      <div className="border-b border-ds-border bg-surface py-16 sm:py-20">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6">
+          <span className="inline-block font-mono text-[10px] uppercase tracking-[0.25em] px-3 py-1 border border-amber/30 text-amber mb-5">
             Partner Program
           </span>
-          <h1 className="font-heading font-medium text-3xl sm:text-4xl tracking-tight text-cream">
-            Earn {DEFAULT_PARTNER_COMMISSION}% on every sale you bring
+          <h1 className="font-heading font-medium text-4xl sm:text-5xl tracking-tight text-cream">
+            Earn <span className="text-amber">{DEFAULT_PARTNER_COMMISSION}%</span> on every sale you bring
           </h1>
-          <p className="mt-3 text-cream-muted leading-relaxed">
-            Love growing mushrooms and talking about it? Get your own link in two minutes. When someone buys through it,
-            you earn {DEFAULT_PARTNER_COMMISSION}% of the order subtotal, automatically tracked, with a private dashboard to see every sale.
-            Sell more and your rate grows: {PARTNER_TIERS[1].percent}% from {PARTNER_TIERS[1].minOrders} orders in a month, {PARTNER_TIERS[0].percent}% from {PARTNER_TIERS[0].minOrders}. Tiers reset each month.
+          <p className="mt-4 max-w-xl text-lg text-cream-muted leading-relaxed">
+            Love growing mushrooms and talking about it? Get your own link in two minutes. Sell more and your rate grows
+            to {topTier.percent}%.
           </p>
+          <a href="#join" className="inline-block mt-7 bg-amber text-bg px-6 py-3 text-sm font-semibold tracking-wide hover:bg-amber-bright transition-colors">
+            Become a partner
+          </a>
         </div>
       </div>
 
-      <div className="max-w-xl mx-auto px-4 sm:px-6 py-12 space-y-10">
-        <ol className="space-y-3 text-sm text-cream-muted">
-          <li><span className="text-cream font-semibold">1. Sign up below.</span> Pick your code and tell us where to pay you.</li>
-          <li><span className="text-cream font-semibold">2. Share your link.</span> It works on any page: the shop, a product, a guide.</li>
-          <li><span className="text-cream font-semibold">3. Get paid.</span> Each commission becomes payable {COMMISSION_HOLD_DAYS} days after the order, once the return window has passed. We pay once a month by PayPal when you have at least ${MIN_PAYOUT_CENTS / 100} payable, and your private dashboard shows what is maturing, ready and paid.</li>
-        </ol>
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-14 space-y-16">
+        <section>
+          <h2 className="font-heading font-medium text-2xl tracking-tight text-cream mb-6">How it works</h2>
+          <ol className="grid gap-4 sm:grid-cols-3">
+            {steps.map((step, index) => (
+              <li key={step.title} className="border border-ds-border p-5">
+                <span className="font-mono text-3xl text-amber">{index + 1}</span>
+                <p className="mt-3 font-semibold text-cream">{step.title}</p>
+                <p className="mt-1 text-sm text-cream-muted leading-relaxed">{step.text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
 
-        <section className="space-y-4">
-          <h2 className="font-heading font-medium text-xl tracking-tight text-cream">How you earn</h2>
-          <table className="w-full text-sm border border-ds-border">
-            <thead>
-              <tr className="text-left text-cream-muted bg-surface">
-                <th className="p-3 font-medium">Referred orders in a month</th>
-                <th className="p-3 font-medium">Your commission</th>
-              </tr>
-            </thead>
-            <tbody className="text-cream">
-              <tr className="border-t border-ds-border"><td className="p-3">0 to {PARTNER_TIERS[1].minOrders - 1}</td><td className="p-3">{DEFAULT_PARTNER_COMMISSION}%</td></tr>
-              <tr className="border-t border-ds-border"><td className="p-3">{PARTNER_TIERS[1].minOrders} to {PARTNER_TIERS[0].minOrders - 1}</td><td className="p-3">{PARTNER_TIERS[1].percent}%</td></tr>
-              <tr className="border-t border-ds-border"><td className="p-3">{PARTNER_TIERS[0].minOrders} or more</td><td className="p-3">{PARTNER_TIERS[0].percent}%</td></tr>
-            </tbody>
-          </table>
+        <section>
+          <h2 className="font-heading font-medium text-2xl tracking-tight text-cream">The more you sell, the more you earn</h2>
+          <p className="mt-2 text-sm text-cream-muted">
+            Counted in referred orders each month. A higher rate applies to the sales after you reach the number, and tiers start over every month.
+          </p>
+          <div className="mt-6 grid gap-4 sm:grid-cols-3">
+            {tiers.map((tier, index) => (
+              <div key={tier.range} className={`p-5 border ${index === 0 ? 'border-amber bg-amber/10' : 'border-ds-border'}`}>
+                <p className="font-heading font-medium text-4xl text-amber">{tier.percent}%</p>
+                <p className="mt-2 font-semibold text-cream">{tier.range}</p>
+                <p className="mt-1 text-xs font-mono uppercase tracking-[0.15em] text-cream-muted">{tier.note}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="border border-ds-border bg-surface p-6">
+          <h2 className="font-semibold text-cream">Want to try a product first?</h2>
+          <p className="mt-1 text-sm text-cream-muted leading-relaxed">
+            Ask for a free sample when you sign up. We review every request and approve it ourselves.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="font-heading font-medium text-2xl tracking-tight text-cream mb-4">Good to know</h2>
           <ul className="space-y-2 text-sm text-cream-muted list-disc pl-5">
-            <li>The higher rate applies only to the sales that come after you reach the number. Tiers start over every month.</li>
-            <li>Commission is a percent of the order subtotal after any discount. Shipping and tax are not included.</li>
-            <li>Each commission becomes payable {COMMISSION_HOLD_DAYS} days after the order, once the return window has passed. Refunded or cancelled orders earn nothing.</li>
-            <li>We pay once a month by PayPal when your payable total reaches ${MIN_PAYOUT_CENTS / 100}. PayPal fees come out of your payment.</li>
-            <li>Orders you place yourself through your own link earn nothing.</li>
-            <li>Want to try a product first? Ask for a free sample when you sign up. We review every request and approve it ourselves.</li>
-            <li>Please say clearly that your link is an affiliate link whenever you share it.</li>
+            {goodToKnow.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
           </ul>
         </section>
 
-        {IS_DEMO ? (
-          <p className="text-sm text-cream-muted border border-ds-border p-4">Partner sign-up is switched off in this portfolio demo.</p>
-        ) : (
-          <JoinForm commissionPercent={DEFAULT_PARTNER_COMMISSION} commissionDays={COMMISSION_HOLD_DAYS} minPayout={MIN_PAYOUT_CENTS / 100} sampleOptions={sampleOptions} />
-        )}
+        <section id="join" className="scroll-mt-28">
+          <h2 className="font-heading font-medium text-2xl tracking-tight text-cream mb-6">Join the program</h2>
+          {IS_DEMO ? (
+            <p className="text-sm text-cream-muted border border-ds-border p-4">Partner sign-up is switched off in this portfolio demo.</p>
+          ) : (
+            <JoinForm commissionPercent={DEFAULT_PARTNER_COMMISSION} commissionDays={COMMISSION_HOLD_DAYS} minPayout={MIN_PAYOUT_CENTS / 100} sampleOptions={sampleOptions} />
+          )}
+        </section>
       </div>
     </div>
   )
