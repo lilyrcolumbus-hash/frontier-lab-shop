@@ -77,3 +77,12 @@ export function dashboardUrl(accessToken: string): string {
 export function generateAccessToken(): string {
   return randomBytes(24).toString('base64url')
 }
+
+/** A commission becomes payable once its order is older than this: the store's return window. */
+export const COMMISSION_HOLD_DAYS = 30
+/** Nothing is paid out until the payable total reaches this, in cents. */
+export const MIN_PAYOUT_CENTS = 2500
+
+export function payableCutoff(now: Date = new Date()): Date {
+  return new Date(now.getTime() - COMMISSION_HOLD_DAYS * 24 * 60 * 60 * 1000)
+}

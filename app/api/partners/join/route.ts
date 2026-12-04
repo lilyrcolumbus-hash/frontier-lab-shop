@@ -16,7 +16,8 @@ const joinSchema = z.object({
   name: z.string().trim().min(2).max(120),
   email: z.string().trim().toLowerCase().email().max(200),
   code: z.string().trim().min(3).max(24).regex(/^[A-Za-z0-9-]+$/, 'Use letters, numbers and dashes only'),
-  payoutInfo: z.string().trim().min(3).max(200),
+  profileUrl: z.string().trim().url('Please enter a full link, starting with https://').max(300).refine((v) => /^https?:\/\//i.test(v), 'Please enter a full link, starting with https://'),
+  payoutInfo: z.string().trim().toLowerCase().email('Please enter the email of your PayPal account').max(200),
   agree: z.literal(true),
   // Optional free sample, asked for at sign-up. Needs a product (any one in stock) and a US address.
   sample: z
@@ -43,7 +44,7 @@ export async function POST(req: NextRequest) {
     const first = parsed.error.issues[0]
     return NextResponse.json({ error: first?.message === 'Invalid' || !first ? 'Please check the form.' : first.message }, { status: 400 })
   }
-  const { name, email, payoutInfo } = parsed.data
+  const { name, email, payoutInfo, profileUrl } = parsed.data
   const code = parsed.data.code.toUpperCase()
 
   if (RESERVED_PARTNER_CODES.has(code)) {
@@ -88,6 +89,7 @@ export async function POST(req: NextRequest) {
         email,
         code,
         payoutInfo,
+        notes: `Profile: ${profileUrl}`,
         source: 'signup',
         accessToken: generateAccessToken(),
         discountPercent: 0,

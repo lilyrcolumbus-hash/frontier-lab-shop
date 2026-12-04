@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { stripe } from '@/lib/stripe'
 import { withStoreAdmin } from '@/lib/with-store-admin'
-import { generateAccessToken, partnerLinks, toSheetPartner } from '@/lib/partners'
+import { generateAccessToken, partnerLinks, payableCutoff, MIN_PAYOUT_CENTS, toSheetPartner } from '@/lib/partners'
 import { syncPartnerToSheet } from '@/lib/partner-sheet'
 
 const createPartnerSchema = z.object({
@@ -25,13 +25,16 @@ export const GET = withStoreAdmin(async (_req, { store }) => {
   // One query for every partner's sales: orders that were not cancelled or refunded.
   const orders = await prisma.order.findMany({
     where: { storeId: store.id, partnerId: { not: null } },
-    select: { partnerId: true, subtotal: true, status: true, commissionAmount: true, commissionPaid: true },
+    select: { partnerId: true, subtotal: true, status: true, commissionAmount: true, commissionPaid: true, createdAt: true },
   })
 
   const rows = partners.map((partner) => {
     const own = orders.filter((o) => o.partnerId === partner.id && !['cancelled', 'refunded'].includes(o.status))
     const earned = own.reduce((sum, o) => sum + (o.commissionAmount ?? 0), 0)
     const paid = own.filter((o) => o.commissionPaid).reduce((sum, o) => sum + (o.commissionAmount ?? 0), 0)
+    // Payable = unpaid commission on orders past the hold period; the rest is still maturing.
+    const cutoff = payableCutoff()
+    const ready = own.filter((o) => !o.commissionPaid && o.createdAt <= cutoff).reduce((sum, o) => sum + (o.commissionAmount ?? 0), 0)
     return {
       id: partner.id,
       name: partner.name,
@@ -40,13 +43,17 @@ export const GET = withStoreAdmin(async (_req, { store }) => {
       discountPercent: partner.discountPercent,
       commissionPercent: partner.commissionPercent,
       active: partner.active,
-      notes: partner.notes,
       createdAt: partner.createdAt,
       salesCount: own.length,
       revenue: own.reduce((sum, o) => sum + o.subtotal, 0),
       commissionEarned: earned,
       commissionPaid: paid,
       commissionOwed: earned - paid,
+      commissionReady: ready,
+      commissionPending: earned - paid - ready,
+      canPayNow: ready >= MIN_PAYOUT_CENTS,
+      payoutInfo: partner.payoutInfo,
+      notes: partner.notes,
       links: partnerLinks(partner.code),
       sample: partner.samples[0]
         ? {

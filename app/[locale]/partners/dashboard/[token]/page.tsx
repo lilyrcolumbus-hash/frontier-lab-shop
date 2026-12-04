@@ -3,7 +3,7 @@ import { setRequestLocale } from 'next-intl/server'
 import { prisma } from '@/lib/prisma'
 import { formatPrice } from '@/lib/utils'
 import { SITE_URL } from '@/lib/site-url'
-import { partnerLinks } from '@/lib/partners'
+import { partnerLinks, payableCutoff, COMMISSION_HOLD_DAYS, MIN_PAYOUT_CENTS } from '@/lib/partners'
 import { LinkBuilder } from '@/components/partners/LinkBuilder'
 
 // Private page: the secret token in the address is the only credential, and nothing here may be
@@ -26,6 +26,9 @@ export default async function PartnerDashboardPage({ params }: { params: { local
   const valid = orders.filter((o) => !['cancelled', 'refunded'].includes(o.status))
   const earned = valid.reduce((sum, o) => sum + (o.commissionAmount ?? 0), 0)
   const paid = valid.filter((o) => o.commissionPaid).reduce((sum, o) => sum + (o.commissionAmount ?? 0), 0)
+  const cutoff = payableCutoff()
+  const ready = valid.filter((o) => !o.commissionPaid && o.createdAt <= cutoff).reduce((sum, o) => sum + (o.commissionAmount ?? 0), 0)
+  const maturing = earned - paid - ready
   const links = partnerLinks(partner.code)
 
   const stat = (label: string, value: string) => (
@@ -50,8 +53,12 @@ export default async function PartnerDashboardPage({ params }: { params: { local
           {stat('Sales', String(valid.length))}
           {stat('Earned', formatPrice(earned))}
           {stat('Paid', formatPrice(paid))}
-          {stat('Owed to you', formatPrice(earned - paid))}
+          {stat('Ready to pay', formatPrice(ready))}
         </div>
+        <p className="text-xs text-cream-muted -mt-6">
+          {maturing > 0 ? `${formatPrice(maturing)} is still maturing. ` : ''}A commission becomes payable {COMMISSION_HOLD_DAYS} days after the order
+          (our return window). We pay once a month by PayPal, when at least {formatPrice(MIN_PAYOUT_CENTS)} is payable.
+        </p>
 
         <div>
           <h2 className="font-heading font-medium text-xl text-cream mb-2">Your link</h2>
@@ -81,7 +88,7 @@ export default async function PartnerDashboardPage({ params }: { params: { local
                       <td className="font-mono">{o.id.slice(-8)}</td>
                       <td>{formatPrice(o.subtotal)}</td>
                       <td className="text-cream">{closed ? '—' : formatPrice(o.commissionAmount ?? 0)}</td>
-                      <td>{closed ? o.status : o.commissionPaid ? 'Paid' : 'Owed'}</td>
+                      <td>{closed ? o.status : o.commissionPaid ? 'Paid' : o.createdAt <= cutoff ? 'Ready' : 'Maturing'}</td>
                     </tr>
                   )
                 })}
