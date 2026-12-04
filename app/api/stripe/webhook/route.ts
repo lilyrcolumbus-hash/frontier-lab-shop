@@ -89,7 +89,10 @@ async function recordOrder(session: Stripe.Checkout.Session) {
   // but is re-checked against the database (same store, still exists) before it is used.
   const partnerId = session.metadata?.partner_id
   const partner = partnerId ? await prisma.partner.findUnique({ where: { id: partnerId } }) : null
-  const validPartner = partner && partner.storeId === storeId ? partner : null
+  const customerEmail = session.customer_details?.email?.toLowerCase()
+  // A partner buying through their own link earns nothing on it.
+  const validPartner =
+    partner && partner.storeId === storeId && partner.email.toLowerCase() !== customerEmail ? partner : null
   const commissionAmount = validPartner
     ? calculateCommission(session.amount_subtotal ?? 0, session.total_details?.amount_discount ?? 0, validPartner.commissionPercent)
     : null

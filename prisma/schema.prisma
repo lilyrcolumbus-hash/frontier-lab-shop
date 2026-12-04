@@ -748,6 +748,10 @@ model Partner {
   stripePromotionCodeId String? // only when discountPercent > 0
   active                Boolean  @default(true)
   notes                 String   @default("")
+  // Unguessable secret in the private dashboard link emailed to the partner (no login needed).
+  accessToken           String   @unique // random, from generateAccessToken() — cuid() is not unguessable
+  payoutInfo            String   @default("") // how to pay them (PayPal / Zelle email), given at sign-up
+  source                String   @default("admin") // 'admin' | 'signup'
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
 

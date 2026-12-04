@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { prisma } from '@/lib/prisma'
 import { SITE_URL } from '@/lib/site-url'
 
@@ -54,4 +55,25 @@ export function toSheetSale(order: Order, partnerCode: string): SheetSale {
     commissionPaid: order.commissionPaid,
     commissionPaidAt: order.commissionPaidAt,
   }
+}
+
+/**
+ * Commission for partners who sign up on their own. Matches the 1–11 unit business tier of the
+ * wholesale price sheet (30% under the suggested retail). Admin-created partners set their own.
+ */
+export const DEFAULT_PARTNER_COMMISSION = 30
+
+/** Codes nobody may claim: they would read as official or collide with real routes/codes. */
+export const RESERVED_PARTNER_CODES = new Set([
+  'ADMIN', 'FRONTIER', 'FRONTIERLAB', 'FL', 'STORE', 'SHOP', 'TEAM', 'STAFF', 'SUPPORT', 'HELP',
+  'TEST', 'DEMO', 'REVIEW15', 'WELCOME', 'FREE', 'SALE', 'PARTNER', 'PARTNERS', 'API', 'WWW',
+])
+
+export function dashboardUrl(accessToken: string): string {
+  return `${SITE_URL}/partners/dashboard/${accessToken}`
+}
+
+/** 192 random bits, URL-safe: the secret in a partner's private dashboard link. */
+export function generateAccessToken(): string {
+  return randomBytes(24).toString('base64url')
 }

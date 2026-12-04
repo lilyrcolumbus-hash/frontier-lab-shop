@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { stripe } from '@/lib/stripe'
 import { withStoreAdmin } from '@/lib/with-store-admin'
-import { partnerLinks, toSheetPartner } from '@/lib/partners'
+import { generateAccessToken, partnerLinks, toSheetPartner } from '@/lib/partners'
 import { syncPartnerToSheet } from '@/lib/partner-sheet'
 
 const createPartnerSchema = z.object({
@@ -87,7 +87,7 @@ export const POST = withStoreAdmin(async (req, { store }) => {
 
   try {
     const partner = await prisma.partner.create({
-      data: { storeId: store.id, name, email, code, discountPercent, commissionPercent, notes, stripePromotionCodeId: promotionCodeId },
+      data: { storeId: store.id, name, email, code, discountPercent, commissionPercent, notes, stripePromotionCodeId: promotionCodeId, accessToken: generateAccessToken() },
     })
     await syncPartnerToSheet(toSheetPartner(partner))
     return NextResponse.json({ partner: { id: partner.id, code: partner.code, links: partnerLinks(partner.code) } })

@@ -1,0 +1,46 @@
+import { setRequestLocale } from 'next-intl/server'
+import { JoinForm } from '@/components/partners/JoinForm'
+import { DEFAULT_PARTNER_COMMISSION } from '@/lib/partners'
+import { IS_DEMO } from '@/lib/site-mode'
+
+export const metadata = {
+  title: 'Partner Program',
+  description: 'Share Frontier Lab with your audience and earn a commission on every sale.',
+}
+
+export default function PartnersPage({ params }: { params: { locale: string } }) {
+  setRequestLocale(params.locale)
+
+  return (
+    <div className="pt-20 min-h-screen">
+      <div className="border-b border-ds-border bg-surface py-16">
+        <div className="max-w-xl mx-auto px-4 sm:px-6">
+          <span className="inline-block font-mono text-[10px] uppercase tracking-[0.25em] px-3 py-1 border border-amber/30 text-amber mb-4">
+            Partner Program
+          </span>
+          <h1 className="font-heading font-medium text-3xl sm:text-4xl tracking-tight text-cream">
+            Earn {DEFAULT_PARTNER_COMMISSION}% on every sale you bring
+          </h1>
+          <p className="mt-3 text-cream-muted leading-relaxed">
+            Love growing mushrooms and talking about it? Get your own link in two minutes. When someone buys through it,
+            you earn {DEFAULT_PARTNER_COMMISSION}% of the order subtotal, automatically tracked, with a private dashboard to see every sale.
+          </p>
+        </div>
+      </div>
+
+      <div className="max-w-xl mx-auto px-4 sm:px-6 py-12 space-y-10">
+        <ol className="space-y-3 text-sm text-cream-muted">
+          <li><span className="text-cream font-semibold">1. Sign up below.</span> Pick your code and tell us where to pay you.</li>
+          <li><span className="text-cream font-semibold">2. Share your link.</span> It works on any page: the shop, a product, a guide.</li>
+          <li><span className="text-cream font-semibold">3. Get paid.</span> We pay your commission by hand; you see what you are owed at any time.</li>
+        </ol>
+
+        {IS_DEMO ? (
+          <p className="text-sm text-cream-muted border border-ds-border p-4">Partner sign-up is switched off in this portfolio demo.</p>
+        ) : (
+          <JoinForm commissionPercent={DEFAULT_PARTNER_COMMISSION} />
+        )}
+      </div>
+    </div>
+  )
+}
