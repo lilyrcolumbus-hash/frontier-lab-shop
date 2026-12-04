@@ -1,0 +1,100 @@
+import { NextResponse } from 'next/server'
+import { z } from 'zod'
+import { prisma } from '@/lib/prisma'
+import { stripe } from '@/lib/stripe'
+import { withStoreAdmin } from '@/lib/with-store-admin'
+import { partnerLinks, toSheetPartner } from '@/lib/partners'
+import { syncPartnerToSheet } from '@/lib/partner-sheet'
+
+const createPartnerSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  email: z.string().trim().email().max(200),
+  code: z.string().trim().min(3).max(40).regex(/^[A-Z0-9-]+$/i, 'Letters, numbers and - only'),
+  discountPercent: z.coerce.number().int().min(0).max(100).default(0),
+  commissionPercent: z.coerce.number().int().min(0).max(100),
+  notes: z.string().trim().max(1000).default(''),
+})
+
+export const GET = withStoreAdmin(async (_req, { store }) => {
+  const partners = await prisma.partner.findMany({
+    where: { storeId: store.id },
+    orderBy: { createdAt: 'desc' },
+  })
+
+  // One query for every partner's sales: orders that were not cancelled or refunded.
+  const orders = await prisma.order.findMany({
+    where: { storeId: store.id, partnerId: { not: null } },
+    select: { partnerId: true, subtotal: true, status: true, commissionAmount: true, commissionPaid: true },
+  })
+
+  const rows = partners.map((partner) => {
+    const own = orders.filter((o) => o.partnerId === partner.id && !['cancelled', 'refunded'].includes(o.status))
+    const earned = own.reduce((sum, o) => sum + (o.commissionAmount ?? 0), 0)
+    const paid = own.filter((o) => o.commissionPaid).reduce((sum, o) => sum + (o.commissionAmount ?? 0), 0)
+    return {
+      id: partner.id,
+      name: partner.name,
+      email: partner.email,
+      code: partner.code,
+      discountPercent: partner.discountPercent,
+      commissionPercent: partner.commissionPercent,
+      active: partner.active,
+      notes: partner.notes,
+      createdAt: partner.createdAt,
+      salesCount: own.length,
+      revenue: own.reduce((sum, o) => sum + o.subtotal, 0),
+      commissionEarned: earned,
+      commissionPaid: paid,
+      commissionOwed: earned - paid,
+      links: partnerLinks(partner.code),
+    }
+  })
+
+  return NextResponse.json({
+    partners: rows,
+    sheetConfigured: Boolean(process.env.PARTNERS_SHEET_ID && process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL),
+  })
+}, { requireOwner: true })
+
+export const POST = withStoreAdmin(async (req, { store }) => {
+  const body = await req.json().catch(() => null)
+  const parsed = createPartnerSchema.safeParse(body)
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Invalid partner', details: parsed.error.flatten() }, { status: 400 })
+  }
+  const { name, email, discountPercent, commissionPercent, notes } = parsed.data
+  const code = parsed.data.code.toUpperCase()
+
+  if (await prisma.partner.findUnique({ where: { code } })) {
+    return NextResponse.json({ error: 'That code is already in use' }, { status: 409 })
+  }
+
+  // By default a partner only attributes sales (no customer discount: the store-wide first-order
+  // discount lives in /admin/discounts). Only when a discount is set do we create a Stripe code,
+  // rolling the coupon back if the code itself is refused.
+  let promotionCodeId: string | null = null
+  if (discountPercent > 0) {
+    const coupon = await stripe.coupons.create({ percent_off: discountPercent, duration: 'forever', name: `Partner ${code}` })
+    try {
+      const promotionCode = await stripe.promotionCodes.create({ coupon: coupon.id, code })
+      promotionCodeId = promotionCode.id
+    } catch (err) {
+      await stripe.coupons.del(coupon.id).catch((cleanupErr) => console.error('Could not remove orphan coupon', cleanupErr))
+      const message = err instanceof Error ? err.message : 'Stripe refused the code'
+      return NextResponse.json({ error: message }, { status: 400 })
+    }
+  }
+
+  try {
+    const partner = await prisma.partner.create({
+      data: { storeId: store.id, name, email, code, discountPercent, commissionPercent, notes, stripePromotionCodeId: promotionCodeId },
+    })
+    await syncPartnerToSheet(toSheetPartner(partner))
+    return NextResponse.json({ partner: { id: partner.id, code: partner.code, links: partnerLinks(partner.code) } })
+  } catch (err) {
+    // The code exists in Stripe but not in our database: deactivate it so it cannot be redeemed.
+    if (promotionCodeId) await stripe.promotionCodes.update(promotionCodeId, { active: false }).catch((cleanupErr) => console.error('Could not deactivate orphan code', cleanupErr))
+    console.error('Could not save partner', err)
+    return NextResponse.json({ error: 'Could not save the partner' }, { status: 500 })
+  }
+}, { requireOwner: true })

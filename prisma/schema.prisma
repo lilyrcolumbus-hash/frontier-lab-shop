@@ -58,6 +58,7 @@ model Store {
   shopCategories   ShopCategory[]
   variants         ProductVariant[]
   orders           Order[]
+  partners         Partner[]
   orderItems       OrderItem[]
   orderEvents      OrderEvent[]
   customerProfiles CustomerProfile[]
@@ -509,6 +510,12 @@ model Order {
   total                 Int
   stripePaymentIntentId String?
   trackingNumber        String?
+  // Collaborator who brought this sale. commissionAmount (cents) is computed once, when the
+  // order is recorded, so a later change of the partner's rate never rewrites past sales.
+  partnerId             String?
+  commissionAmount      Int?
+  commissionPaid        Boolean  @default(false)
+  commissionPaidAt      DateTime?
   shippingName          String
   shippingLine1         String
   shippingLine2         String?
@@ -520,11 +527,13 @@ model Order {
   updatedAt             DateTime @updatedAt
 
   store  Store        @relation(fields: [storeId], references: [id])
-  items  OrderItem[]
-  events OrderEvent[]
+  items   OrderItem[]
+  events  OrderEvent[]
+  partner Partner?     @relation(fields: [partnerId], references: [id])
 
   @@index([storeId])
   @@index([email])
+  @@index([partnerId])
   @@map("orders")
 }
 
@@ -722,4 +731,29 @@ model ShopCategory {
   @@index([storeId])
   @@index([parentId])
   @@map("shop_categories")
+}
+
+
+// A collaborator (affiliate): one Stripe promotion code for their audience's discount, plus a
+// ?ref=CODE link whose sales are tracked so the commission can be paid. Discount and commission
+// are per partner — nothing is hardcoded.
+model Partner {
+  id                    String   @id @default(cuid())
+  storeId               String
+  name                  String
+  email                 String
+  code                  String   @unique // uppercase, also the Stripe promotion code
+  discountPercent       Int      @default(0) // optional customer discount; 0 = the code only attributes sales
+  commissionPercent     Int // of the sale subtotal after the discount, shipping and tax excluded
+  stripePromotionCodeId String? // only when discountPercent > 0
+  active                Boolean  @default(true)
+  notes                 String   @default("")
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  store  Store   @relation(fields: [storeId], references: [id])
+  orders Order[]
+
+  @@index([storeId])
+  @@map("partners")
 }

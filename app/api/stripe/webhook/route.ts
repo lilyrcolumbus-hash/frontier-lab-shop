@@ -5,6 +5,8 @@ import { moveInventory } from '@/lib/inventory'
 import { recordOrderEvent } from '@/lib/order-events'
 import { sendOrderConfirmation } from '@/lib/order-email'
 import { getCurrentStoreId } from '@/lib/current-store'
+import { calculateCommission, toSheetSale } from '@/lib/partners'
+import { syncSaleToSheet } from '@/lib/partner-sheet'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2024-06-20' })
 
@@ -83,9 +85,19 @@ async function recordOrder(session: Stripe.Checkout.Session) {
     : null
   const storeId = variant?.storeId ?? (await getCurrentStoreId())
 
+  // Attribute the sale to a collaborator. The id comes from session metadata we set ourselves,
+  // but is re-checked against the database (same store, still exists) before it is used.
+  const partnerId = session.metadata?.partner_id
+  const partner = partnerId ? await prisma.partner.findUnique({ where: { id: partnerId } }) : null
+  const validPartner = partner && partner.storeId === storeId ? partner : null
+  const commissionAmount = validPartner
+    ? calculateCommission(session.amount_subtotal ?? 0, session.total_details?.amount_discount ?? 0, validPartner.commissionPercent)
+    : null
+
   const order = await prisma.order.create({
     data: {
       storeId,
+      ...(validPartner ? { partnerId: validPartner.id, commissionAmount } : {}),
       email: session.customer_details?.email?.toLowerCase() ?? 'unknown@frontierlab.com',
       status: 'paid',
       subtotal: session.amount_subtotal ?? 0,
@@ -108,6 +120,17 @@ async function recordOrder(session: Stripe.Checkout.Session) {
   })
 
   await moveInventory(items, -1)
+
+  if (validPartner) {
+    await recordOrderEvent({
+      orderId: order.id,
+      storeId,
+      type: 'note',
+      message: `Sale from collaborator ${validPartner.name} (${validPartner.code}) — commission ${((commissionAmount ?? 0) / 100).toFixed(2)} USD`,
+    })
+    // A Sheets failure is logged inside and never fails the order.
+    await syncSaleToSheet(toSheetSale(order, validPartner.code))
+  }
 
   await recordOrderEvent({
     orderId: order.id,

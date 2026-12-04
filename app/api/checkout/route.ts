@@ -5,6 +5,7 @@ import { getCurrentStore } from '@/lib/current-store'
 import { resolveShippingRates, cartWeightGrams } from '@/lib/shipping'
 import { resolveTaxRateIds } from '@/lib/tax'
 import { IS_DEMO, checkoutAllowed } from '@/lib/site-mode'
+import { findActivePartnerByCode } from '@/lib/partners'
 import type { CartItem } from '@/types/product'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2024-06-20' })
@@ -23,7 +24,7 @@ export async function POST(req: NextRequest) {
     )
   }
   try {
-    const { items, locale }: { items: CartItem[]; locale: string } = await req.json()
+    const { items, locale, ref }: { items: CartItem[]; locale: string; ref?: string } = await req.json()
 
     if (!items?.length) {
       return NextResponse.json({ error: 'Cart is empty' }, { status: 400 })
@@ -102,11 +103,18 @@ export async function POST(req: NextRequest) {
     const rates = zonedRates && !shipsFree ? zonedRates : [flatRate]
 
 
+    // A valid ?ref= code attributes the sale to a collaborator. Looked up here, never trusted
+    // from the client: an unknown or inactive code is simply ignored. A partner with its own
+    // customer discount gets it pre-applied (Stripe cannot combine that with typed codes).
+    const partner = await findActivePartnerByCode(ref)
+    const partnerDiscount = partner?.stripePromotionCodeId ? [{ promotion_code: partner.stripePromotionCodeId }] : null
+
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
       line_items: lineItems,
       shipping_address_collection: { allowed_countries: ['US', 'CA', 'MX'] },
-      allow_promotion_codes: true,
+      ...(partnerDiscount ? { discounts: partnerDiscount } : { allow_promotion_codes: true }),
+      ...(partner ? { metadata: { partner_id: partner.id } } : {}),
       shipping_options: rates.map((rate) => ({
         shipping_rate_data: {
           type: 'fixed_amount' as const,
