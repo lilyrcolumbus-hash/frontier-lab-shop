@@ -5,7 +5,7 @@ import { moveInventory } from '@/lib/inventory'
 import { recordOrderEvent } from '@/lib/order-events'
 import { sendOrderConfirmation } from '@/lib/order-email'
 import { getCurrentStoreId } from '@/lib/current-store'
-import { calculateCommission, toSheetSale } from '@/lib/partners'
+import { calculateCommission, effectiveCommissionPercent, startOfMonth, toSheetSale } from '@/lib/partners'
 import { syncSaleToSheet } from '@/lib/partner-sheet'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2024-06-20' })
@@ -93,8 +93,15 @@ async function recordOrder(session: Stripe.Checkout.Session) {
   // A partner buying through their own link earns nothing on it.
   const validPartner =
     partner && partner.storeId === storeId && partner.email.toLowerCase() !== customerEmail ? partner : null
+  // Tier: referred orders already recorded this month (refunded/cancelled ones don't count).
+  const ordersThisMonth = validPartner
+    ? await prisma.order.count({
+        where: { partnerId: validPartner.id, createdAt: { gte: startOfMonth() }, status: { notIn: ['cancelled', 'refunded'] } },
+      })
+    : 0
+  const appliedPercent = validPartner ? effectiveCommissionPercent(validPartner.commissionPercent, ordersThisMonth) : 0
   const commissionAmount = validPartner
-    ? calculateCommission(session.amount_subtotal ?? 0, session.total_details?.amount_discount ?? 0, validPartner.commissionPercent)
+    ? calculateCommission(session.amount_subtotal ?? 0, session.total_details?.amount_discount ?? 0, appliedPercent)
     : null
 
   const order = await prisma.order.create({
@@ -129,7 +136,7 @@ async function recordOrder(session: Stripe.Checkout.Session) {
       orderId: order.id,
       storeId,
       type: 'note',
-      message: `Sale from collaborator ${validPartner.name} (${validPartner.code}) — commission ${((commissionAmount ?? 0) / 100).toFixed(2)} USD`,
+      message: `Sale from collaborator ${validPartner.name} (${validPartner.code}) — commission ${((commissionAmount ?? 0) / 100).toFixed(2)} USD (${appliedPercent}%)`,
     })
     // A Sheets failure is logged inside and never fails the order.
     await syncSaleToSheet(toSheetSale(order, validPartner.code))
