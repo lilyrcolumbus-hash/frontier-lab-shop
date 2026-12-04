@@ -93,6 +93,7 @@ export function MobileMenu({ isOpen, onClose, shopMenu }: MobileMenuProps) {
             <NavLink href="/encyclopedia" onClick={onClose} large>{t('nav.encyclopedia')}</NavLink>
             <NavLink href="/community" onClick={onClose} large>{t('nav.community')}</NavLink>
             <NavLink href="/quiz" onClick={onClose} large>Find Your Mushroom</NavLink>
+            <NavLink href="/partners" onClick={onClose} large>Partners</NavLink>
           </div>
         </nav>
 
