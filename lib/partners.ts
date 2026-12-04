@@ -57,11 +57,31 @@ export function toSheetSale(order: Order, partnerCode: string): SheetSale {
   }
 }
 
+/** Starting commission for partners who sign up on their own. Admin-created partners set their own. */
+export const DEFAULT_PARTNER_COMMISSION = 15
+
 /**
- * Commission for partners who sign up on their own. Matches the 1–11 unit business tier of the
- * wholesale price sheet (30% under the suggested retail). Admin-created partners set their own.
+ * Volume tiers, counted per calendar month in referred orders. A higher rate applies only to the
+ * sales that come AFTER the threshold is reached, and tiers reset every month.
  */
-export const DEFAULT_PARTNER_COMMISSION = 30
+export const PARTNER_TIERS = [
+  { minOrders: 30, percent: 25 },
+  { minOrders: 10, percent: 20 },
+] as const
+
+/**
+ * Rate for the next sale: the partner's own rate, or the tier reached by their orders already
+ * recorded this month, whichever is higher (so a rate set by hand is never lowered).
+ */
+export function effectiveCommissionPercent(basePercent: number, ordersThisMonth: number): number {
+  const tier = PARTNER_TIERS.find((t) => ordersThisMonth >= t.minOrders)
+  return Math.max(basePercent, tier?.percent ?? 0)
+}
+
+/** First instant of the current calendar month (UTC). */
+export function startOfMonth(now: Date = new Date()): Date {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))
+}
 
 /** Codes nobody may claim: they would read as official or collide with real routes/codes. */
 export const RESERVED_PARTNER_CODES = new Set([
