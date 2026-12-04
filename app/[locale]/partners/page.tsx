@@ -1,4 +1,5 @@
 import { setRequestLocale } from 'next-intl/server'
+import { prisma } from '@/lib/prisma'
 import { JoinForm } from '@/components/partners/JoinForm'
 import { DEFAULT_PARTNER_COMMISSION } from '@/lib/partners'
 import { IS_DEMO } from '@/lib/site-mode'
@@ -8,8 +9,23 @@ export const metadata = {
   description: 'Share Frontier Lab with your audience and earn a commission on every sale.',
 }
 
-export default function PartnersPage({ params }: { params: { locale: string } }) {
+export const dynamic = 'force-dynamic' // the sample list follows live stock
+
+export default async function PartnersPage({ params }: { params: { locale: string } }) {
   setRequestLocale(params.locale)
+
+  // Any active product that is in stock can be requested as a sample.
+  const variants = IS_DEMO
+    ? []
+    : await prisma.productVariant.findMany({
+        where: { stock: { gte: 1 }, product: { status: 'active', inStock: true } },
+        select: { id: true, name: true, product: { select: { nameEn: true } } },
+        orderBy: { product: { nameEn: 'asc' } },
+      })
+  const sampleOptions = variants.map((v) => ({
+    variantId: v.id,
+    label: v.name && v.name !== 'Default' ? `${v.product.nameEn} — ${v.name}` : v.product.nameEn,
+  }))
 
   return (
     <div className="pt-20 min-h-screen">
@@ -38,7 +54,7 @@ export default function PartnersPage({ params }: { params: { locale: string } })
         {IS_DEMO ? (
           <p className="text-sm text-cream-muted border border-ds-border p-4">Partner sign-up is switched off in this portfolio demo.</p>
         ) : (
-          <JoinForm commissionPercent={DEFAULT_PARTNER_COMMISSION} />
+          <JoinForm commissionPercent={DEFAULT_PARTNER_COMMISSION} sampleOptions={sampleOptions} />
         )}
       </div>
     </div>

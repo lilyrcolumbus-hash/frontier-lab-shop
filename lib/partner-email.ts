@@ -56,7 +56,8 @@ export function sendPartnerWelcome(input: {
   return send(input.to, subject, text, html)
 }
 
-export function sendNewPartnerAlert(input: { to: string; name: string; email: string; code: string }) {
-  const text = `New partner signed up: ${input.name} <${input.email}>, code ${input.code}. See /admin/partners.`
+export function sendNewPartnerAlert(input: { to: string; name: string; email: string; code: string; sampleProduct?: string }) {
+  const sample = input.sampleProduct ? ` They asked for a FREE SAMPLE (not charged) of: ${input.sampleProduct}. Approve or reject it in /admin/partners.` : ''
+  const text = `New partner signed up: ${input.name} <${input.email}>, code ${input.code}. See /admin/partners.${sample}`
   return send(input.to, `New partner: ${input.name}`, text, `<p>${escapeHtml(text)}</p>`)
 }

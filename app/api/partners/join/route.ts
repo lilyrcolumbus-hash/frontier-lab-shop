@@ -18,6 +18,18 @@ const joinSchema = z.object({
   code: z.string().trim().min(3).max(24).regex(/^[A-Za-z0-9-]+$/, 'Use letters, numbers and dashes only'),
   payoutInfo: z.string().trim().min(3).max(200),
   agree: z.literal(true),
+  // Optional free sample, asked for at sign-up. Needs a product (any one in stock) and a US address.
+  sample: z
+    .object({
+      variantId: z.string().min(1).max(60),
+      shippingName: z.string().trim().min(2).max(120),
+      line1: z.string().trim().min(3).max(200),
+      line2: z.string().trim().max(200).optional(),
+      city: z.string().trim().min(2).max(100),
+      state: z.string().trim().min(2).max(60),
+      postalCode: z.string().trim().min(3).max(12),
+    })
+    .optional(),
   website: z.string().max(0).optional(), // honeypot: real people never see or fill it
 })
 
@@ -55,6 +67,20 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'That code is taken. Please choose another.' }, { status: 409 })
     }
 
+    // Validate the sample against the real catalogue before anything is written, so a bad
+    // request does not leave a half-finished sign-up behind.
+    let sampleVariant: { id: string; productId: string; name: string; productName: string } | null = null
+    if (parsed.data.sample) {
+      const variant = await prisma.productVariant.findUnique({
+        where: { id: parsed.data.sample.variantId },
+        include: { product: { select: { nameEn: true, status: true, inStock: true, storeId: true } } },
+      })
+      if (!variant || variant.product.storeId !== store.id || variant.product.status !== 'active' || !variant.product.inStock || variant.stock < 1) {
+        return NextResponse.json({ error: 'That product is not available for a sample right now. Please pick another.' }, { status: 409 })
+      }
+      sampleVariant = { id: variant.id, productId: variant.productId, name: variant.name, productName: variant.product.nameEn }
+    }
+
     const partner = await prisma.partner.create({
       data: {
         storeId: store.id,
@@ -66,6 +92,24 @@ export async function POST(req: NextRequest) {
         accessToken: generateAccessToken(),
         discountPercent: 0,
         commissionPercent: DEFAULT_PARTNER_COMMISSION,
+        ...(sampleVariant && parsed.data.sample
+          ? {
+              samples: {
+                create: {
+                  storeId: store.id,
+                  productId: sampleVariant.productId,
+                  variantId: sampleVariant.id,
+                  productName: sampleVariant.productName,
+                  shippingName: parsed.data.sample.shippingName,
+                  shippingLine1: parsed.data.sample.line1,
+                  shippingLine2: parsed.data.sample.line2 || null,
+                  shippingCity: parsed.data.sample.city,
+                  shippingState: parsed.data.sample.state,
+                  shippingPostalCode: parsed.data.sample.postalCode,
+                },
+              },
+            }
+          : {}),
       },
     })
 
@@ -79,11 +123,11 @@ export async function POST(req: NextRequest) {
       referralLink: links.home,
       dashboardLink: dashboardUrl(partner.accessToken),
     })
-    if (store.supportEmail) await sendNewPartnerAlert({ to: store.supportEmail, name, email, code })
+    if (store.supportEmail) await sendNewPartnerAlert({ to: store.supportEmail, name, email, code, sampleProduct: sampleVariant?.productName })
     await syncPartnerToSheet(toSheetPartner(partner))
 
     // The dashboard link is returned too so the person can open it right away.
-    return NextResponse.json({ code, referralLink: links.home, dashboardLink: dashboardUrl(partner.accessToken) })
+    return NextResponse.json({ code, sampleRequested: Boolean(sampleVariant), referralLink: links.home, dashboardLink: dashboardUrl(partner.accessToken) })
   } catch (err) {
     // Two sign-ups racing for the same code or email hit the unique constraint.
     console.error('Partner sign-up failed', err)

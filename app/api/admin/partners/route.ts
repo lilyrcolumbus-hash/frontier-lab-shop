@@ -19,6 +19,7 @@ export const GET = withStoreAdmin(async (_req, { store }) => {
   const partners = await prisma.partner.findMany({
     where: { storeId: store.id },
     orderBy: { createdAt: 'desc' },
+    include: { samples: true },
   })
 
   // One query for every partner's sales: orders that were not cancelled or refunded.
@@ -47,6 +48,19 @@ export const GET = withStoreAdmin(async (_req, { store }) => {
       commissionPaid: paid,
       commissionOwed: earned - paid,
       links: partnerLinks(partner.code),
+      sample: partner.samples[0]
+        ? {
+            status: partner.samples[0].status,
+            productName: partner.samples[0].productName,
+            orderId: partner.samples[0].orderId,
+            address: [
+              partner.samples[0].shippingName,
+              partner.samples[0].shippingLine1,
+              partner.samples[0].shippingLine2,
+              `${partner.samples[0].shippingCity}, ${partner.samples[0].shippingState} ${partner.samples[0].shippingPostalCode}`,
+            ].filter(Boolean).join(' · '),
+          }
+        : null,
     }
   })
 

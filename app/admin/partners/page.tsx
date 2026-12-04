@@ -22,6 +22,7 @@ interface AdminPartner {
   commissionPaid: number
   commissionOwed: number
   links: { home: string; shop: string }
+  sample: { status: string; productName: string; orderId: string | null; address: string } | null
 }
 
 export default function AdminPartnersPage() {
@@ -107,6 +108,45 @@ export default function AdminPartnersPage() {
           <span className="text-cream font-semibold">{formatPrice(p.commissionOwed)}</span> owed · {formatPrice(p.commissionPaid)} paid
         </span>
       ),
+    },
+    {
+      key: 'sample',
+      header: 'Free sample',
+      render: (p) => {
+        if (!p.sample) return <span className="text-cream-muted">—</span>
+        return (
+          <div className="text-xs text-cream-muted max-w-[220px]">
+            <div className="text-cream font-semibold">{p.sample.productName}</div>
+            <div>{p.sample.address}</div>
+            {p.sample.status === 'pending' ? (
+              <div className="mt-1 flex gap-3">
+                <button
+                  onClick={(e) => { e.preventDefault(); void patch(p, { sample: 'approve' }, () => `Sample approved for ${p.name}: a $0 order was created, ready to ship`) }}
+                  disabled={busyId === p.id}
+                  className="font-medium text-accent hover:underline disabled:opacity-40"
+                >
+                  Approve (not charged)
+                </button>
+                <button
+                  onClick={(e) => { e.preventDefault(); void patch(p, { sample: 'reject' }, () => `Sample rejected for ${p.name}`) }}
+                  disabled={busyId === p.id}
+                  className="font-medium text-cream-muted hover:underline disabled:opacity-40"
+                >
+                  Reject
+                </button>
+              </div>
+            ) : (
+              <div className="mt-1">
+                {p.sample.status === 'approved' && p.sample.orderId ? (
+                  <Link href={`/admin/orders/${p.sample.orderId}`} className="text-accent hover:underline">Approved — view order</Link>
+                ) : (
+                  <span>Rejected</span>
+                )}
+              </div>
+            )}
+          </div>
+        )
+      },
     },
     { key: 'status', header: 'Status', render: (p) => <StatusPill status={p.active ? 'active' : 'archived'} /> },
     {

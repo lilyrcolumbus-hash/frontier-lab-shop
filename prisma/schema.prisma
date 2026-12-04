@@ -755,9 +755,36 @@ model Partner {
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
 
-  store  Store   @relation(fields: [storeId], references: [id])
-  orders Order[]
+  store   Store          @relation(fields: [storeId], references: [id])
+  orders  Order[]
+  samples PartnerSample[]
 
   @@index([storeId])
   @@map("partners")
+}
+
+// The one free sample a partner may ask for when signing up. Never charged: when the owner
+// approves it, a $0 order is created so it ships like any other order and stock is deducted.
+model PartnerSample {
+  id           String    @id @default(cuid())
+  storeId      String
+  partnerId    String    @unique // one sample per partner
+  productId    String
+  variantId    String
+  productName  String
+  shippingName String
+  shippingLine1 String
+  shippingLine2 String?
+  shippingCity String
+  shippingState String
+  shippingPostalCode String
+  status       String    @default("pending") // 'pending' | 'approved' | 'rejected'
+  orderId      String?
+  createdAt    DateTime  @default(now())
+  decidedAt    DateTime?
+
+  partner Partner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+
+  @@index([storeId, status])
+  @@map("partner_samples")
 }
