@@ -1,7 +1,7 @@
 import { setRequestLocale } from 'next-intl/server'
 import { prisma } from '@/lib/prisma'
 import { JoinForm } from '@/components/partners/JoinForm'
-import { DEFAULT_PARTNER_COMMISSION } from '@/lib/partners'
+import { DEFAULT_PARTNER_COMMISSION, COMMISSION_HOLD_DAYS, MIN_PAYOUT_CENTS } from '@/lib/partners'
 import { IS_DEMO } from '@/lib/site-mode'
 
 export const metadata = {
@@ -48,13 +48,13 @@ export default async function PartnersPage({ params }: { params: { locale: strin
         <ol className="space-y-3 text-sm text-cream-muted">
           <li><span className="text-cream font-semibold">1. Sign up below.</span> Pick your code and tell us where to pay you.</li>
           <li><span className="text-cream font-semibold">2. Share your link.</span> It works on any page: the shop, a product, a guide.</li>
-          <li><span className="text-cream font-semibold">3. Get paid.</span> We pay your commission by hand; you see what you are owed at any time.</li>
+          <li><span className="text-cream font-semibold">3. Get paid.</span> Each commission becomes payable {COMMISSION_HOLD_DAYS} days after the order, once the return window has passed. We pay once a month by PayPal when you have at least ${MIN_PAYOUT_CENTS / 100} payable, and your private dashboard shows what is maturing, ready and paid.</li>
         </ol>
 
         {IS_DEMO ? (
           <p className="text-sm text-cream-muted border border-ds-border p-4">Partner sign-up is switched off in this portfolio demo.</p>
         ) : (
-          <JoinForm commissionPercent={DEFAULT_PARTNER_COMMISSION} sampleOptions={sampleOptions} />
+          <JoinForm commissionPercent={DEFAULT_PARTNER_COMMISSION} commissionDays={COMMISSION_HOLD_DAYS} minPayout={MIN_PAYOUT_CENTS / 100} sampleOptions={sampleOptions} />
         )}
       </div>
     </div>

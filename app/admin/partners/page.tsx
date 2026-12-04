@@ -21,6 +21,11 @@ interface AdminPartner {
   commissionEarned: number
   commissionPaid: number
   commissionOwed: number
+  commissionReady: number
+  commissionPending: number
+  canPayNow: boolean
+  payoutInfo: string
+  notes: string
   links: { home: string; shop: string }
   sample: { status: string; productName: string; orderId: string | null; address: string } | null
 }
@@ -72,6 +77,8 @@ export default function AdminPartnersPage() {
         <div>
           <div className="font-semibold text-cream">{p.name}</div>
           <div className="text-xs text-cream-muted">{p.email}</div>
+          <div className="text-xs text-cream-muted">PayPal: {p.payoutInfo || '—'}</div>
+          {p.notes && <div className="text-xs text-cream-muted break-all">{p.notes}</div>}
         </div>
       ),
     },
@@ -105,7 +112,8 @@ export default function AdminPartnersPage() {
       header: 'Commission',
       render: (p) => (
         <span className="text-cream-muted">
-          <span className="text-cream font-semibold">{formatPrice(p.commissionOwed)}</span> owed · {formatPrice(p.commissionPaid)} paid
+          <span className="text-cream font-semibold">{formatPrice(p.commissionReady)}</span> ready to pay
+          {p.commissionPending > 0 && <> · {formatPrice(p.commissionPending)} maturing</>} · {formatPrice(p.commissionPaid)} paid
         </span>
       ),
     },
@@ -157,7 +165,8 @@ export default function AdminPartnersPage() {
         <div className="flex flex-col items-end gap-1">
           <button
             onClick={(e) => { e.preventDefault(); void patch(p, { markCommissionsPaid: true }, (d) => `Marked ${String(d.marked ?? 0)} sale(s) as paid for ${p.name}`) }}
-            disabled={busyId === p.id || p.commissionOwed <= 0}
+            disabled={busyId === p.id || !p.canPayNow}
+            title={p.canPayNow ? 'Mark the ready commission as paid' : 'Needs $25 payable on orders older than 30 days'}
             className="text-xs font-medium text-accent hover:underline disabled:opacity-40 disabled:no-underline"
           >
             Mark paid

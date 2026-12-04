@@ -16,10 +16,11 @@ export interface SampleOption {
   label: string
 }
 
-export function JoinForm({ commissionPercent, sampleOptions }: { commissionPercent: number; sampleOptions: SampleOption[] }) {
+export function JoinForm({ commissionPercent, commissionDays, minPayout, sampleOptions }: { commissionPercent: number; commissionDays: number; minPayout: number; sampleOptions: SampleOption[] }) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
+  const [profileUrl, setProfileUrl] = useState('')
   const [payoutInfo, setPayoutInfo] = useState('')
   const [agree, setAgree] = useState(false)
   const [website, setWebsite] = useState('') // honeypot
@@ -44,7 +45,7 @@ export function JoinForm({ commissionPercent, sampleOptions }: { commissionPerce
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name, email, code, payoutInfo, agree, website,
+          name, email, code, profileUrl, payoutInfo, agree, website,
           ...(wantsSample ? { sample: { variantId, shippingName, line1, line2: line2 || undefined, city, state, postalCode } } : {}),
         }),
       })
@@ -98,7 +99,16 @@ export function JoinForm({ commissionPercent, sampleOptions }: { commissionPerce
         required
       />
       <Input
-        label="Where should we pay you? (PayPal or Zelle email / phone)"
+        label="Your Instagram, TikTok, YouTube or website (full link)"
+        type="url"
+        placeholder="https://"
+        value={profileUrl}
+        onChange={(e) => setProfileUrl(e.target.value)}
+        required
+      />
+      <Input
+        label="PayPal email (where we pay your commission)"
+        type="email"
         value={payoutInfo}
         onChange={(e) => setPayoutInfo(e.target.value)}
         required
@@ -146,8 +156,10 @@ export function JoinForm({ commissionPercent, sampleOptions }: { commissionPerce
       <label className="flex items-start gap-2 text-sm text-cream-muted cursor-pointer">
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1 accent-accent" required />
         <span>
-          I understand the commission is {commissionPercent}% of the order subtotal (shipping and tax not included), that
-          orders I place myself earn nothing, and that refunded or cancelled orders earn no commission.
+          I understand that: I earn {commissionPercent}% of the order subtotal (shipping and tax not included); commission is
+          payable {commissionDays} days after each order and paid once a month by PayPal when at least ${minPayout} is payable; PayPal fees, if any,
+          come out of my payment; orders I place myself, and refunded or cancelled orders, earn nothing; US partners may be asked
+          for a W-9 tax form before the first payment; and Frontier Lab may close an account for misuse.
         </span>
       </label>
       {error && <p className="text-sm text-error">{error}</p>}
