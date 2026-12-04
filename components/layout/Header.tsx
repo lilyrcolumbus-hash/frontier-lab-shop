@@ -181,6 +181,12 @@ export function Header({ shopMenu }: { shopMenu: ShopMenuItem[] }) {
               >
                 {t('nav.lab')}
               </Link>
+              <Link
+                href="/partners"
+                className={cn('text-sm font-body font-medium transition-colors px-3 py-2', scrolled ? 'text-amber/80 hover:text-amber' : 'text-white/55 hover:text-white')}
+              >
+                Partners
+              </Link>
             </nav>
 
             {/* Right: Actions */}
