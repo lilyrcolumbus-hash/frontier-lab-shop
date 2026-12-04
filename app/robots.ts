@@ -8,7 +8,7 @@ export default function robots(): MetadataRoute.Robots {
       allow: '/',
       // Nothing here is secret — these paths are gated server-side — but they are worthless
       // in search results and would only dilute the store's own pages.
-      disallow: ['/admin', '/api/', '/auth/', '/account', '/checkout/'],
+      disallow: ['/admin', '/api/', '/auth/', '/account', '/checkout/', '/partners/dashboard/'],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,
   }

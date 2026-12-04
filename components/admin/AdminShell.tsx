@@ -112,6 +112,17 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
         ),
       },
       {
+        label: 'Partners',
+        ownerOnly: true,
+        href: '/admin/partners',
+        icon: (
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5" />
+            <path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5" />
+          </svg>
+        ),
+      },
+      {
         label: 'Pages',
         ownerOnly: true,
         href: '/admin/pages',

@@ -97,7 +97,7 @@ export function Footer({ shopMenu }: { shopMenu: ShopMenuItem[] }) {
             <FooterLink href="/about">{t('footer.company.about')}</FooterLink>
             <FooterLink href="/careers">{t('footer.company.careers')}</FooterLink>
             <FooterLink href="/press">{t('footer.company.press')}</FooterLink>
-            <FooterLink href="/affiliates">{t('footer.company.affiliates')}</FooterLink>
+            <FooterLink href="/partners">{t('footer.company.affiliates')}</FooterLink>
           </FooterCol>
 
           {/* Col 5 — Support */}

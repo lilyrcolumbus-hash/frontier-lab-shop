@@ -1,0 +1,210 @@
+'use client'
+
+import { useState } from 'react'
+import Link from 'next/link'
+import { formatPrice } from '@/lib/utils'
+import { useAdminList } from '@/components/admin/useAdminList'
+import { ListState } from '@/components/admin/ListState'
+import { DataTable, type DataTableColumn } from '@/components/admin/DataTable'
+import { StatusPill } from '@/components/admin/StatusPill'
+
+interface AdminPartner {
+  id: string
+  name: string
+  email: string
+  code: string
+  discountPercent: number
+  commissionPercent: number
+  active: boolean
+  salesCount: number
+  revenue: number
+  commissionEarned: number
+  commissionPaid: number
+  commissionOwed: number
+  links: { home: string; shop: string }
+  sample: { status: string; productName: string; orderId: string | null; address: string } | null
+}
+
+export default function AdminPartnersPage() {
+  const { data: partners, error, reload, meta } = useAdminList<AdminPartner>('/api/admin/partners', 'partners')
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const [message, setMessage] = useState('')
+  const [copied, setCopied] = useState('')
+  const sheetConfigured = meta.sheetConfigured === true
+
+  async function send(url: string, init: RequestInit, id: string, okMessage: (data: Record<string, unknown>) => string) {
+    setBusyId(id)
+    setMessage('')
+    try {
+      const res = await fetch(url, init)
+      const data = (await res.json().catch(() => null)) as Record<string, unknown> | null
+      if (!res.ok) {
+        setMessage(String(data?.error ?? 'That did not work'))
+        return
+      }
+      setMessage(okMessage(data ?? {}))
+      void reload()
+    } catch {
+      setMessage('Could not reach the server. Check your connection and try again.')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const patch = (p: AdminPartner, body: object, okMessage: (data: Record<string, unknown>) => string) =>
+    send(`/api/admin/partners/${p.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, p.id, okMessage)
+
+  async function copy(text: string) {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(text)
+      setTimeout(() => setCopied(''), 1500)
+    } catch {
+      setMessage('Could not copy. Select the link and copy it by hand.')
+    }
+  }
+
+  const columns: DataTableColumn<AdminPartner>[] = [
+    {
+      key: 'partner',
+      header: 'Partner',
+      render: (p) => (
+        <div>
+          <div className="font-semibold text-cream">{p.name}</div>
+          <div className="text-xs text-cream-muted">{p.email}</div>
+        </div>
+      ),
+    },
+    { key: 'code', header: 'Code', render: (p) => <span className="font-mono text-cream">{p.code}</span> },
+    {
+      key: 'rates',
+      header: 'Rates',
+      render: (p) => (
+        <span className="text-cream-muted">
+          {p.commissionPercent}% commission{p.discountPercent ? ` · ${p.discountPercent}% customer discount` : ''}
+        </span>
+      ),
+    },
+    {
+      key: 'link',
+      header: 'Referral link',
+      render: (p) => (
+        <button
+          type="button"
+          onClick={(e) => { e.preventDefault(); void copy(p.links.home) }}
+          className="text-xs text-accent hover:underline text-left break-all"
+          title="Copy link"
+        >
+          {copied === p.links.home ? 'Copied ✓' : p.links.home}
+        </button>
+      ),
+    },
+    { key: 'sales', header: 'Sales', render: (p) => <span className="text-cream-muted">{p.salesCount} · {formatPrice(p.revenue)}</span> },
+    {
+      key: 'owed',
+      header: 'Commission',
+      render: (p) => (
+        <span className="text-cream-muted">
+          <span className="text-cream font-semibold">{formatPrice(p.commissionOwed)}</span> owed · {formatPrice(p.commissionPaid)} paid
+        </span>
+      ),
+    },
+    {
+      key: 'sample',
+      header: 'Free sample',
+      render: (p) => {
+        if (!p.sample) return <span className="text-cream-muted">—</span>
+        return (
+          <div className="text-xs text-cream-muted max-w-[220px]">
+            <div className="text-cream font-semibold">{p.sample.productName}</div>
+            <div>{p.sample.address}</div>
+            {p.sample.status === 'pending' ? (
+              <div className="mt-1 flex gap-3">
+                <button
+                  onClick={(e) => { e.preventDefault(); void patch(p, { sample: 'approve' }, () => `Sample approved for ${p.name}: a $0 order was created, ready to ship`) }}
+                  disabled={busyId === p.id}
+                  className="font-medium text-accent hover:underline disabled:opacity-40"
+                >
+                  Approve (not charged)
+                </button>
+                <button
+                  onClick={(e) => { e.preventDefault(); void patch(p, { sample: 'reject' }, () => `Sample rejected for ${p.name}`) }}
+                  disabled={busyId === p.id}
+                  className="font-medium text-cream-muted hover:underline disabled:opacity-40"
+                >
+                  Reject
+                </button>
+              </div>
+            ) : (
+              <div className="mt-1">
+                {p.sample.status === 'approved' && p.sample.orderId ? (
+                  <Link href={`/admin/orders/${p.sample.orderId}`} className="text-accent hover:underline">Approved — view order</Link>
+                ) : (
+                  <span>Rejected</span>
+                )}
+              </div>
+            )}
+          </div>
+        )
+      },
+    },
+    { key: 'status', header: 'Status', render: (p) => <StatusPill status={p.active ? 'active' : 'archived'} /> },
+    {
+      key: 'actions',
+      header: '',
+      align: 'right',
+      render: (p) => (
+        <div className="flex flex-col items-end gap-1">
+          <button
+            onClick={(e) => { e.preventDefault(); void patch(p, { markCommissionsPaid: true }, (d) => `Marked ${String(d.marked ?? 0)} sale(s) as paid for ${p.name}`) }}
+            disabled={busyId === p.id || p.commissionOwed <= 0}
+            className="text-xs font-medium text-accent hover:underline disabled:opacity-40 disabled:no-underline"
+          >
+            Mark paid
+          </button>
+          <button
+            onClick={(e) => { e.preventDefault(); void patch(p, { active: !p.active }, () => `${p.name} is now ${p.active ? 'inactive' : 'active'}`) }}
+            disabled={busyId === p.id}
+            className="text-xs font-medium text-cream-muted hover:underline disabled:opacity-40"
+          >
+            {p.active ? 'Deactivate' : 'Activate'}
+          </button>
+        </div>
+      ),
+    },
+  ]
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-2">
+        <h1 className="font-heading font-medium text-2xl text-cream">Partners</h1>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            disabled={busyId === 'resync' || !sheetConfigured}
+            onClick={() => void send('/api/admin/partners/resync', { method: 'POST' }, 'resync', (d) => `Sheet updated: ${String(d.partners)} partner(s), ${String(d.sales)} sale(s)`)}
+            title={sheetConfigured ? 'Rebuild the Google Sheet from the database' : 'The Google Sheet is not connected yet'}
+            className="px-4 py-2 rounded-none border border-ds-border text-sm text-cream hover:bg-surface disabled:opacity-40"
+          >
+            Resync sheet
+          </button>
+          <Link href="/admin/partners/new" className="px-4 py-2 rounded-none bg-cream text-surface text-sm font-semibold hover:bg-cream/90 transition-colors">
+            Add partner
+          </Link>
+        </div>
+      </div>
+      <p className="text-sm text-cream-muted mb-5">
+        Each partner gets a referral link. Sales that come through it are tracked, and the commission is worked out on the
+        order subtotal (shipping and tax left out) when the order is placed.
+      </p>
+
+      {message && <p className="text-sm text-cream mb-3">{message}</p>}
+
+      {partners === null ? (
+        <ListState error={error} onRetry={reload} />
+      ) : (
+        <DataTable columns={columns} rows={partners} emptyLabel="No partners yet." />
+      )}
+    </div>
+  )
+}
