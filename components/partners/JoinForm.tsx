@@ -150,8 +150,8 @@ export function JoinForm({ commissionPercent, commissionDays, sampleOptions }: {
         <span>
           I understand that: I earn {commissionPercent}% of the order subtotal (shipping and tax not included); commission is
           payable {commissionDays} days after each order and paid once a month by PayPal; PayPal fees, if any,
-          come out of my payment; orders I place myself, and refunded or cancelled orders, earn nothing; US partners may be asked
-          for a W-9 tax form before the first payment; and Frontier Lab may close an account for misuse.
+          come out of my payment; orders I place myself, and refunded or cancelled orders, earn nothing; and Frontier Lab may close an
+          account for misuse.
         </span>
       </label>
       {error && <p className="text-sm text-error">{error}</p>}
