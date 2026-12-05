@@ -1,7 +1,7 @@
 import { setRequestLocale } from 'next-intl/server'
 import { prisma } from '@/lib/prisma'
 import { JoinForm } from '@/components/partners/JoinForm'
-import { DEFAULT_PARTNER_COMMISSION, COMMISSION_HOLD_DAYS, MIN_PAYOUT_CENTS, PARTNER_TIERS } from '@/lib/partners'
+import { DEFAULT_PARTNER_COMMISSION, COMMISSION_HOLD_DAYS, PARTNER_TIERS } from '@/lib/partners'
 import { IS_DEMO } from '@/lib/site-mode'
 
 export const metadata = {
@@ -34,9 +34,9 @@ export default async function PartnersPage({ params }: { params: { locale: strin
     { range: `${topTier.minOrders}+ orders`, percent: topTier.percent, note: 'Top rate' },
   ]
   const steps = [
-    { title: 'Sign up below', text: 'Pick your code and add your PayPal email. It takes two minutes.' },
+    { title: 'Sign up below', text: 'Add your profile link and PayPal email. Your personal link is created for you. It takes two minutes.' },
     { title: 'Share your link', text: 'It works on any page: the shop, a product or a guide. Your private dashboard tracks every sale.' },
-    { title: 'Get paid', text: `Each commission becomes payable ${COMMISSION_HOLD_DAYS} days after the order. We pay monthly by PayPal once you reach $${MIN_PAYOUT_CENTS / 100}.` },
+    { title: 'Get paid', text: `Each commission becomes payable ${COMMISSION_HOLD_DAYS} days after the order. We pay monthly by PayPal.` },
   ]
   const goodToKnow = [
     'Commission is a percent of the order subtotal after any discount. Shipping and tax are not included.',
@@ -116,7 +116,7 @@ export default async function PartnersPage({ params }: { params: { locale: strin
           {IS_DEMO ? (
             <p className="text-sm text-cream-muted border border-ds-border p-4">Partner sign-up is switched off in this portfolio demo.</p>
           ) : (
-            <JoinForm commissionPercent={DEFAULT_PARTNER_COMMISSION} commissionDays={COMMISSION_HOLD_DAYS} minPayout={MIN_PAYOUT_CENTS / 100} sampleOptions={sampleOptions} />
+            <JoinForm commissionPercent={DEFAULT_PARTNER_COMMISSION} commissionDays={COMMISSION_HOLD_DAYS} sampleOptions={sampleOptions} />
           )}
         </section>
       </div>

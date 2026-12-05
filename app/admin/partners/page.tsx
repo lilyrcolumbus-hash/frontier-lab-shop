@@ -166,7 +166,7 @@ export default function AdminPartnersPage() {
           <button
             onClick={(e) => { e.preventDefault(); void patch(p, { markCommissionsPaid: true }, (d) => `Marked ${String(d.marked ?? 0)} sale(s) as paid for ${p.name}`) }}
             disabled={busyId === p.id || !p.canPayNow}
-            title={p.canPayNow ? 'Mark the ready commission as paid' : 'Needs $25 payable on orders older than 30 days'}
+            title={p.canPayNow ? 'Mark the ready commission as paid' : 'Nothing payable yet: commissions are payable 30 days after the order'}
             className="text-xs font-medium text-accent hover:underline disabled:opacity-40 disabled:no-underline"
           >
             Mark paid

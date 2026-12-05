@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { stripe } from '@/lib/stripe'
 import { withStoreAdmin } from '@/lib/with-store-admin'
-import { generateAccessToken, partnerLinks, payableCutoff, MIN_PAYOUT_CENTS, toSheetPartner } from '@/lib/partners'
+import { generateAccessToken, partnerLinks, payableCutoff, toSheetPartner } from '@/lib/partners'
 import { syncPartnerToSheet } from '@/lib/partner-sheet'
 
 const createPartnerSchema = z.object({
@@ -51,7 +51,7 @@ export const GET = withStoreAdmin(async (_req, { store }) => {
       commissionOwed: earned - paid,
       commissionReady: ready,
       commissionPending: earned - paid - ready,
-      canPayNow: ready >= MIN_PAYOUT_CENTS,
+      canPayNow: ready > 0,
       payoutInfo: partner.payoutInfo,
       notes: partner.notes,
       links: partnerLinks(partner.code),
