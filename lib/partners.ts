@@ -89,6 +89,21 @@ export const RESERVED_PARTNER_CODES = new Set([
   'TEST', 'DEMO', 'REVIEW15', 'WELCOME', 'FREE', 'SALE', 'PARTNER', 'PARTNERS', 'API', 'WWW',
 ])
 
+/**
+ * A free referral code built from a partner's name: letters and digits only, up to 12 characters,
+ * with a number added when the code is reserved, too short or already taken.
+ */
+export async function generatePartnerCode(name: string): Promise<string> {
+  const base = name.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12)
+  const stem = base.length >= 3 ? base : `FRIEND${base}`.slice(0, 12)
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const candidate = attempt === 0 ? stem : `${stem}${attempt + 1}`
+    if (RESERVED_PARTNER_CODES.has(candidate)) continue
+    if (!(await prisma.partner.findUnique({ where: { code: candidate } }))) return candidate
+  }
+  return `${stem.slice(0, 8)}${randomBytes(3).toString('hex').toUpperCase()}`
+}
+
 export function dashboardUrl(accessToken: string): string {
   return `${SITE_URL}/partners/dashboard/${accessToken}`
 }
@@ -100,8 +115,6 @@ export function generateAccessToken(): string {
 
 /** A commission becomes payable once its order is older than this: the store's return window. */
 export const COMMISSION_HOLD_DAYS = 30
-/** Nothing is paid out until the payable total reaches this, in cents. */
-export const MIN_PAYOUT_CENTS = 2500
 
 export function payableCutoff(now: Date = new Date()): Date {
   return new Date(now.getTime() - COMMISSION_HOLD_DAYS * 24 * 60 * 60 * 1000)

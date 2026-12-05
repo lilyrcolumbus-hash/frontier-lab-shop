@@ -3,7 +3,7 @@ import { setRequestLocale } from 'next-intl/server'
 import { prisma } from '@/lib/prisma'
 import { formatPrice } from '@/lib/utils'
 import { SITE_URL } from '@/lib/site-url'
-import { partnerLinks, payableCutoff, COMMISSION_HOLD_DAYS, MIN_PAYOUT_CENTS } from '@/lib/partners'
+import { partnerLinks, payableCutoff, COMMISSION_HOLD_DAYS } from '@/lib/partners'
 import { LinkBuilder } from '@/components/partners/LinkBuilder'
 
 // Private page: the secret token in the address is the only credential, and nothing here may be
@@ -57,7 +57,7 @@ export default async function PartnerDashboardPage({ params }: { params: { local
         </div>
         <p className="text-xs text-cream-muted -mt-6">
           {maturing > 0 ? `${formatPrice(maturing)} is still maturing. ` : ''}A commission becomes payable {COMMISSION_HOLD_DAYS} days after the order
-          (our return window). We pay once a month by PayPal, when at least {formatPrice(MIN_PAYOUT_CENTS)} is payable.
+          (our return window). We pay once a month by PayPal.
         </p>
 
         <div>

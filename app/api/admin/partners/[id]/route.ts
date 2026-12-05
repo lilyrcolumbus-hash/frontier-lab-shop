@@ -5,7 +5,7 @@ import { moveInventory } from '@/lib/inventory'
 import { recordOrderEvent } from '@/lib/order-events'
 import { stripe } from '@/lib/stripe'
 import { withStoreAdmin } from '@/lib/with-store-admin'
-import { toSheetPartner, toSheetSale, payableCutoff, MIN_PAYOUT_CENTS, COMMISSION_HOLD_DAYS } from '@/lib/partners'
+import { toSheetPartner, toSheetSale, payableCutoff, COMMISSION_HOLD_DAYS } from '@/lib/partners'
 import { syncPartnerToSheet, syncSaleToSheet } from '@/lib/partner-sheet'
 
 const patchSchema = z.union([
@@ -103,9 +103,9 @@ export const PATCH = withStoreAdmin<{ params: { id: string } }>(async (req, { st
     },
   })
   const payable = unpaid.reduce((sum, o) => sum + (o.commissionAmount ?? 0), 0)
-  if (payable < MIN_PAYOUT_CENTS) {
+  if (payable <= 0) {
     return NextResponse.json(
-      { error: `Nothing to pay yet: ${(payable / 100).toFixed(2)} USD is payable (orders older than ${COMMISSION_HOLD_DAYS} days) and the minimum is ${(MIN_PAYOUT_CENTS / 100).toFixed(2)} USD.` },
+      { error: `Nothing to pay yet: no commission is older than ${COMMISSION_HOLD_DAYS} days.` },
       { status: 409 }
     )
   }

@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { getCurrentStore } from '@/lib/current-store'
 import { IS_DEMO } from '@/lib/site-mode'
-import { DEFAULT_PARTNER_COMMISSION, generateAccessToken, RESERVED_PARTNER_CODES, dashboardUrl, partnerLinks, toSheetPartner } from '@/lib/partners'
+import { DEFAULT_PARTNER_COMMISSION, generateAccessToken, generatePartnerCode, dashboardUrl, partnerLinks, toSheetPartner } from '@/lib/partners'
 import { syncPartnerToSheet } from '@/lib/partner-sheet'
 import { sendNewPartnerAlert, sendPartnerWelcome } from '@/lib/partner-email'
 
@@ -15,7 +15,6 @@ const MAX_SIGNUPS_PER_HOUR = 20
 const joinSchema = z.object({
   name: z.string().trim().min(2).max(120),
   email: z.string().trim().toLowerCase().email().max(200),
-  code: z.string().trim().min(3).max(24).regex(/^[A-Za-z0-9-]+$/, 'Use letters, numbers and dashes only'),
   profileUrl: z.string().trim().url('Please enter a full link, starting with https://').max(300).refine((v) => /^https?:\/\//i.test(v), 'Please enter a full link, starting with https://'),
   payoutInfo: z.string().trim().toLowerCase().email('Please enter the email of your PayPal account').max(200),
   agree: z.literal(true),
@@ -45,11 +44,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: first?.message === 'Invalid' || !first ? 'Please check the form.' : first.message }, { status: 400 })
   }
   const { name, email, payoutInfo, profileUrl } = parsed.data
-  const code = parsed.data.code.toUpperCase()
-
-  if (RESERVED_PARTNER_CODES.has(code)) {
-    return NextResponse.json({ error: 'That code is not available. Please choose another.' }, { status: 409 })
-  }
 
   try {
     const store = await getCurrentStore()
@@ -64,9 +58,8 @@ export async function POST(req: NextRequest) {
     if (await prisma.partner.findFirst({ where: { storeId: store.id, email } })) {
       return NextResponse.json({ error: 'This email is already registered. Check your inbox for your link.' }, { status: 409 })
     }
-    if (await prisma.partner.findUnique({ where: { code } })) {
-      return NextResponse.json({ error: 'That code is taken. Please choose another.' }, { status: 409 })
-    }
+    // The referral code is made from the name; the owner can change it later in the admin.
+    const code = await generatePartnerCode(name)
 
     // Validate the sample against the real catalogue before anything is written, so a bad
     // request does not leave a half-finished sign-up behind.
