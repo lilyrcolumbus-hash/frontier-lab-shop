@@ -5,13 +5,15 @@ import { moveInventory } from '@/lib/inventory'
 import { recordOrderEvent } from '@/lib/order-events'
 import { stripe } from '@/lib/stripe'
 import { withStoreAdmin } from '@/lib/with-store-admin'
-import { toSheetPartner, toSheetSale, payableCutoff, COMMISSION_HOLD_DAYS } from '@/lib/partners'
+import { toSheetPartner, toSheetSale, payableCutoff, COMMISSION_HOLD_DAYS, dashboardUrl, partnerLinks } from '@/lib/partners'
 import { syncPartnerToSheet, syncSaleToSheet } from '@/lib/partner-sheet'
+import { sendPartnerRejected, sendPartnerWelcome } from '@/lib/partner-email'
 
 const patchSchema = z.union([
   z.object({ active: z.boolean() }),
   z.object({ markCommissionsPaid: z.literal(true) }),
   z.object({ sample: z.enum(['approve', 'reject']) }),
+  z.object({ decision: z.enum(['approve', 'reject']) }),
 ])
 
 export const PATCH = withStoreAdmin<{ params: { id: string } }>(async (req, { store, user }, { params }) => {
@@ -20,6 +22,29 @@ export const PATCH = withStoreAdmin<{ params: { id: string } }>(async (req, { st
 
   const partner = await prisma.partner.findUnique({ where: { id: params.id } })
   if (!partner || partner.storeId !== store.id) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+
+  if ('decision' in parsed.data) {
+    // Guards a double click: only a pending application can be decided, once.
+    if (partner.status !== 'pending') return NextResponse.json({ error: `This application is already ${partner.status}.` }, { status: 409 })
+    if (parsed.data.decision === 'reject') {
+      await prisma.partner.update({ where: { id: partner.id }, data: { status: 'rejected', active: false } })
+      await prisma.partnerSample.updateMany({ where: { partnerId: partner.id, status: 'pending' }, data: { status: 'rejected', decidedAt: new Date() } })
+      await sendPartnerRejected({ to: partner.email, name: partner.name })
+      return NextResponse.json({ status: 'rejected' })
+    }
+    const approved = await prisma.partner.update({ where: { id: partner.id }, data: { status: 'approved', active: true } })
+    // The email and the sheet must not undo an approval that already happened.
+    await sendPartnerWelcome({
+      to: approved.email,
+      name: approved.name,
+      code: approved.code,
+      commissionPercent: approved.commissionPercent,
+      referralLink: partnerLinks(approved.code).home,
+      dashboardLink: dashboardUrl(approved.accessToken),
+    })
+    await syncPartnerToSheet(toSheetPartner(approved))
+    return NextResponse.json({ status: 'approved' })
+  }
 
   if ('sample' in parsed.data) {
     const sample = await prisma.partnerSample.findUnique({ where: { partnerId: partner.id } })
@@ -79,6 +104,7 @@ export const PATCH = withStoreAdmin<{ params: { id: string } }>(async (req, { st
   }
 
   if ('active' in parsed.data) {
+    if (partner.status !== 'approved') return NextResponse.json({ error: 'Approve the application first.' }, { status: 409 })
     try {
       if (partner.stripePromotionCodeId) {
         await stripe.promotionCodes.update(partner.stripePromotionCodeId, { active: parsed.data.active })

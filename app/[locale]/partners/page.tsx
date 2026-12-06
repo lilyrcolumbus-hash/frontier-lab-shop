@@ -34,8 +34,8 @@ export default async function PartnersPage({ params }: { params: { locale: strin
     { range: `${topTier.minOrders}+ orders`, percent: topTier.percent, note: 'Top rate' },
   ]
   const steps = [
-    { title: 'Sign up below', text: 'Add your profile link and PayPal email. Your personal link is created for you. It takes two minutes.' },
-    { title: 'Share your link', text: 'It works on any page: the shop, a product or a guide. Your private dashboard tracks every sale.' },
+    { title: 'Apply below', text: 'Add your profile link and PayPal email. It takes two minutes.' },
+    { title: 'Get your link', text: 'We review every application within 24 to 48 hours. If you are approved, your personal link and private dashboard arrive by email. Share it on any page: the shop, a product or a guide.' },
     { title: 'Get paid', text: `Each commission becomes payable ${COMMISSION_HOLD_DAYS} days after the order. We pay monthly by PayPal.` },
   ]
   const goodToKnow = [
@@ -56,11 +56,11 @@ export default async function PartnersPage({ params }: { params: { locale: strin
             Earn <span className="text-amber">{DEFAULT_PARTNER_COMMISSION}%</span> on every sale you bring
           </h1>
           <p className="mt-4 max-w-xl text-lg text-cream-muted leading-relaxed">
-            Love growing mushrooms and talking about it? Get your own link in two minutes. Sell more and your rate grows
+            Love growing mushrooms and talking about it? Apply in two minutes and hear back within 24 to 48 hours. Sell more and your rate grows
             to {topTier.percent}%.
           </p>
           <a href="#join" className="inline-block mt-7 bg-amber text-bg px-6 py-3 text-sm font-semibold tracking-wide hover:bg-amber-bright transition-colors">
-            Become a partner
+            Apply to become a partner
           </a>
         </div>
       </div>
@@ -98,7 +98,7 @@ export default async function PartnersPage({ params }: { params: { locale: strin
         <section className="border border-ds-border bg-surface p-6">
           <h2 className="font-semibold text-cream">Want to try a product first?</h2>
           <p className="mt-1 text-sm text-cream-muted leading-relaxed">
-            Ask for a free sample when you sign up. We review every request and approve it ourselves.
+            Ask for a free sample when you apply. We review every request and approve it ourselves.
           </p>
         </section>
 
@@ -112,7 +112,8 @@ export default async function PartnersPage({ params }: { params: { locale: strin
         </section>
 
         <section id="join" className="scroll-mt-28">
-          <h2 className="font-heading font-medium text-2xl tracking-tight text-cream mb-6">Join the program</h2>
+          <h2 className="font-heading font-medium text-2xl tracking-tight text-cream">Apply to join</h2>
+          <p className="mt-2 mb-6 text-sm text-cream-muted">We reply within 24 to 48 hours (business days). Nothing is charged and there is nothing to install.</p>
           {IS_DEMO ? (
             <p className="text-sm text-cream-muted border border-ds-border p-4">Partner sign-up is switched off in this portfolio demo.</p>
           ) : (

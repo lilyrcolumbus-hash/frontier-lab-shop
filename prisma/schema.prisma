@@ -752,6 +752,7 @@ model Partner {
   accessToken           String   @unique // random, from generateAccessToken() — cuid() is not unguessable
   payoutInfo            String   @default("") // how to pay them (PayPal / Zelle email), given at sign-up
   source                String   @default("admin") // 'admin' | 'signup'
+  status                String   @default("approved") // 'pending' (applied, waiting for the owner) | 'approved' | 'rejected'
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
 

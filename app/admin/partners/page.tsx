@@ -16,6 +16,7 @@ interface AdminPartner {
   discountPercent: number
   commissionPercent: number
   active: boolean
+  status: string
   salesCount: number
   revenue: number
   commissionEarned: number
@@ -156,12 +157,41 @@ export default function AdminPartnersPage() {
         )
       },
     },
-    { key: 'status', header: 'Status', render: (p) => <StatusPill status={p.active ? 'active' : 'archived'} /> },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (p) =>
+        p.status === 'pending' ? (
+          <span className="text-xs font-semibold text-amber">Waiting for approval</span>
+        ) : p.status === 'rejected' ? (
+          <span className="text-xs text-cream-muted">Rejected</span>
+        ) : (
+          <StatusPill status={p.active ? 'active' : 'archived'} />
+        ),
+    },
     {
       key: 'actions',
       header: '',
       align: 'right',
-      render: (p) => (
+      render: (p) =>
+        p.status === 'pending' ? (
+          <div className="flex flex-col items-end gap-1">
+            <button
+              onClick={(e) => { e.preventDefault(); void patch(p, { decision: 'approve' }, () => `${p.name} approved: their link and dashboard were emailed to them`) }}
+              disabled={busyId === p.id}
+              className="text-xs font-semibold text-accent hover:underline disabled:opacity-40"
+            >
+              Approve
+            </button>
+            <button
+              onClick={(e) => { e.preventDefault(); if (window.confirm(`Reject ${p.name}? They will get a polite email.`)) void patch(p, { decision: 'reject' }, () => `${p.name} rejected`) }}
+              disabled={busyId === p.id}
+              className="text-xs font-medium text-cream-muted hover:underline disabled:opacity-40"
+            >
+              Reject
+            </button>
+          </div>
+        ) : p.status === 'rejected' ? null : (
         <div className="flex flex-col items-end gap-1">
           <button
             onClick={(e) => { e.preventDefault(); void patch(p, { markCommissionsPaid: true }, (d) => `Marked ${String(d.marked ?? 0)} sale(s) as paid for ${p.name}`) }}
@@ -179,7 +209,7 @@ export default function AdminPartnersPage() {
             {p.active ? 'Deactivate' : 'Activate'}
           </button>
         </div>
-      ),
+        ),
     },
   ]
 
@@ -206,6 +236,12 @@ export default function AdminPartnersPage() {
         Each partner gets a referral link. Sales that come through it are tracked, and the commission is worked out on the
         order subtotal (shipping and tax left out) when the order is placed.
       </p>
+
+      {partners && partners.some((p) => p.status === 'pending') && (
+        <p className="text-sm font-semibold text-amber border border-amber/30 bg-amber/10 p-3 mb-3">
+          {partners.filter((p) => p.status === 'pending').length} application(s) waiting for your decision. Look at their profile link, then Approve or Reject. Applicants were told to expect an answer within 24 to 48 hours.
+        </p>
+      )}
 
       {message && <p className="text-sm text-cream mb-3">{message}</p>}
 
