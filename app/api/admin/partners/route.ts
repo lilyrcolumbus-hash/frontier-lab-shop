@@ -43,6 +43,7 @@ export const GET = withStoreAdmin(async (_req, { store }) => {
       discountPercent: partner.discountPercent,
       commissionPercent: partner.commissionPercent,
       active: partner.active,
+      status: partner.status,
       createdAt: partner.createdAt,
       salesCount: own.length,
       revenue: own.reduce((sum, o) => sum + o.subtotal, 0),

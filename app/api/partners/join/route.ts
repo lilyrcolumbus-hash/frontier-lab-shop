@@ -3,13 +3,12 @@ import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { getCurrentStore } from '@/lib/current-store'
 import { IS_DEMO } from '@/lib/site-mode'
-import { DEFAULT_PARTNER_COMMISSION, generateAccessToken, generatePartnerCode, dashboardUrl, partnerLinks, toSheetPartner } from '@/lib/partners'
-import { syncPartnerToSheet } from '@/lib/partner-sheet'
-import { sendNewPartnerAlert, sendPartnerWelcome } from '@/lib/partner-email'
+import { DEFAULT_PARTNER_COMMISSION, generateAccessToken, generatePartnerCode } from '@/lib/partners'
+import { sendNewPartnerAlert, sendPartnerReceived } from '@/lib/partner-email'
 
-// Public self-service sign-up. No login: the partner gets a private dashboard link by email.
-// Safeguards instead of a manual approval step: a hidden honeypot field, one partner per email,
-// reserved codes, and a ceiling on sign-ups per hour so a script cannot flood the table.
+// Public application. Nobody is active until the owner approves it in /admin/partners; the private
+// dashboard link is emailed on approval. Safeguards: a hidden honeypot field, one application per
+// email, and a ceiling on applications per hour so a script cannot flood the table.
 const MAX_SIGNUPS_PER_HOUR = 20
 
 const joinSchema = z.object({
@@ -84,6 +83,8 @@ export async function POST(req: NextRequest) {
         payoutInfo,
         notes: `Profile: ${profileUrl}`,
         source: 'signup',
+        status: 'pending',
+        active: false, // the referral link does not track sales until approved
         accessToken: generateAccessToken(),
         discountPercent: 0,
         commissionPercent: DEFAULT_PARTNER_COMMISSION,
@@ -108,21 +109,11 @@ export async function POST(req: NextRequest) {
       },
     })
 
-    const links = partnerLinks(code)
-    // Neither the email nor the sheet may undo a sign-up that already succeeded.
-    await sendPartnerWelcome({
-      to: email,
-      name,
-      code,
-      commissionPercent: partner.commissionPercent,
-      referralLink: links.home,
-      dashboardLink: dashboardUrl(partner.accessToken),
-    })
-    if (store.supportEmail) await sendNewPartnerAlert({ to: store.supportEmail, name, email, code, sampleProduct: sampleVariant?.productName })
-    await syncPartnerToSheet(toSheetPartner(partner))
+    // Neither email may undo an application that was already saved.
+    await sendPartnerReceived({ to: email, name })
+    if (store.supportEmail) await sendNewPartnerAlert({ to: store.supportEmail, name, email, profileUrl, sampleProduct: sampleVariant?.productName })
 
-    // The dashboard link is returned too so the person can open it right away.
-    return NextResponse.json({ code, sampleRequested: Boolean(sampleVariant), referralLink: links.home, dashboardLink: dashboardUrl(partner.accessToken) })
+    return NextResponse.json({ received: true, sampleRequested: Boolean(sampleVariant) })
   } catch (err) {
     // Two sign-ups racing for the same code or email hit the unique constraint.
     console.error('Partner sign-up failed', err)

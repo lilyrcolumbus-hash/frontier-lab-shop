@@ -5,10 +5,7 @@ import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
 
 interface JoinResult {
-  code: string
   sampleRequested?: boolean
-  referralLink: string
-  dashboardLink: string
 }
 
 export interface SampleOption {
@@ -64,24 +61,22 @@ export function JoinForm({ commissionPercent, commissionDays, sampleOptions }: {
   if (result) {
     return (
       <div className="border border-ds-border bg-surface p-6 space-y-4">
-        <h2 className="font-heading font-medium text-xl text-cream">You are in!</h2>
+        <h2 className="font-heading font-medium text-xl text-cream">Application received</h2>
         <p className="text-cream-muted text-sm">
-          We also sent these links to your email. Every sale that comes through your link earns you {commissionPercent}% of
-          the order subtotal.
+          Thank you! We review every application ourselves, and you will hear from us at <span className="text-cream">{email}</span>{' '}
+          <span className="font-semibold text-cream">within 24 to 48 hours</span> (business days).
         </p>
+        <ol className="space-y-2 text-sm text-cream-muted list-decimal pl-5">
+          <li>We look at your profile.</li>
+          <li>If you are approved, we email your personal link and your private dashboard. Every sale through your link earns you {commissionPercent}%.</li>
+          <li>You share your link. That is all you need to do.</li>
+        </ol>
         {result.sampleRequested && (
           <p className="text-sm text-cream border border-ds-border p-3">
-            Your free sample request is in. We review each one and will email you when it ships.
+            Your free sample request is part of the same review. If it is approved, we email you when it ships.
           </p>
         )}
-        <div>
-          <p className="text-xs uppercase tracking-widest text-cream-muted mb-1">Your referral link</p>
-          <p className="break-all text-sm text-cream">{result.referralLink}</p>
-        </div>
-        <div>
-          <p className="text-xs uppercase tracking-widest text-cream-muted mb-1">Your private dashboard (keep it to yourself)</p>
-          <a href={result.dashboardLink} className="break-all text-sm text-accent hover:underline">{result.dashboardLink}</a>
-        </div>
+        <p className="text-xs text-cream-muted">Nothing arrived after 2 days? Check your spam folder, or write to us at smartgrowth.ly@usa.com.</p>
       </div>
     )
   }
@@ -150,12 +145,12 @@ export function JoinForm({ commissionPercent, commissionDays, sampleOptions }: {
         <span>
           I understand that: I earn {commissionPercent}% of the order subtotal (shipping and tax not included); commission is
           payable {commissionDays} days after each order and paid once a month by PayPal; PayPal fees, if any,
-          come out of my payment; orders I place myself, and refunded or cancelled orders, earn nothing; US partners may be asked
-          for a W-9 tax form before the first payment; and Frontier Lab may close an account for misuse.
+          come out of my payment; orders I place myself, and refunded or cancelled orders, earn nothing; and Frontier Lab may close an
+          account for misuse.
         </span>
       </label>
       {error && <p className="text-sm text-error">{error}</p>}
-      <Button type="submit" isLoading={submitting}>Get my partner link</Button>
+      <Button type="submit" isLoading={submitting}>Apply to join</Button>
     </form>
   )
 }
