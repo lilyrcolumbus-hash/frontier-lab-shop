@@ -13,7 +13,7 @@ export interface SampleOption {
   label: string
 }
 
-export function JoinForm({ commissionPercent, commissionDays, sampleOptions }: { commissionPercent: number; commissionDays: number; sampleOptions: SampleOption[] }) {
+export function JoinForm({ commissionPercent, tierPercents, commissionDays, sampleOptions }: { commissionPercent: number; tierPercents: number[]; commissionDays: number; sampleOptions: SampleOption[] }) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [profileUrl, setProfileUrl] = useState('')
@@ -64,11 +64,11 @@ export function JoinForm({ commissionPercent, commissionDays, sampleOptions }: {
         <h2 className="font-heading font-medium text-xl text-cream">Application received</h2>
         <p className="text-cream-muted text-sm">
           Thank you! We review every application ourselves, and you will hear from us at <span className="text-cream">{email}</span>{' '}
-          <span className="font-semibold text-cream">within 24 to 48 hours</span> (business days).
+          <span className="font-semibold text-cream">within 1 to 2 business days</span>.
         </p>
         <ol className="space-y-2 text-sm text-cream-muted list-decimal pl-5">
           <li>We look at your profile.</li>
-          <li>If you are approved, we email your personal link and your private dashboard. Every sale through your link earns you {commissionPercent}%.</li>
+          <li>If you are approved, we email your personal link and your private dashboard. Your commission starts at {commissionPercent}% of each sale and grows to {tierPercents.join('% and ')}% as you sell more each month.</li>
           <li>You share your link. That is all you need to do.</li>
         </ol>
         {result.sampleRequested && (

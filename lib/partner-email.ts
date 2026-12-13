@@ -58,18 +58,18 @@ export function sendPartnerWelcome(input: {
 
 export function sendNewPartnerAlert(input: { to: string; name: string; email: string; profileUrl: string; sampleProduct?: string }) {
   const sample = input.sampleProduct ? ` They also asked for a FREE SAMPLE (not charged) of: ${input.sampleProduct}.` : ''
-  const text = `New partner application: ${input.name} <${input.email}>. Profile: ${input.profileUrl}.${sample} Approve or reject it in /admin/partners. They were told to expect an answer within 24-48 hours.`
+  const text = `New partner application: ${input.name} <${input.email}>. Profile: ${input.profileUrl}.${sample} Approve or reject it in /admin/partners. They were told to expect an answer within 1 to 2 business days.`
   return send(input.to, `New partner application: ${input.name}`, text, `<p>${escapeHtml(text)}</p>`)
 }
 
-/** Sent right after the form: confirms receipt and sets the expectation of a 24-48 hour answer. */
+/** Sent right after the form: confirms receipt and sets the expectation of an answer within 1 to 2 business days. */
 export function sendPartnerReceived(input: { to: string; name: string }) {
   const subject = 'We got your Frontier Lab partner application'
   const text = [
     `Hi ${input.name},`,
     '',
     'Thanks for applying to the Frontier Lab partner program. We review every application ourselves.',
-    'You will hear from us within 24 to 48 hours (business days). If you are approved, that email will have your personal link and your private dashboard, so you can start sharing right away.',
+    'You will hear from us within 1 to 2 business days. If you are approved, that email will have your personal link and your private dashboard, so you can start sharing right away.',
     '',
     'You do not need to do anything else.',
     '',
@@ -77,7 +77,7 @@ export function sendPartnerReceived(input: { to: string; name: string }) {
   ].join('\n')
   const html = `<p>Hi ${escapeHtml(input.name)},</p>
 <p>Thanks for applying to the Frontier Lab partner program. We review every application ourselves.</p>
-<p>You will hear from us <strong>within 24 to 48 hours</strong> (business days). If you are approved, that email will have your personal link and your private dashboard, so you can start sharing right away.</p>
+<p>You will hear from us <strong>within 1 to 2 business days</strong>. If you are approved, that email will have your personal link and your private dashboard, so you can start sharing right away.</p>
 <p>You do not need to do anything else.</p>
 <p>Frontier Lab</p>`
   return send(input.to, subject, text, html)
