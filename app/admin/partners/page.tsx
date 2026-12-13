@@ -299,7 +299,7 @@ export default function AdminPartnersPage() {
 
       {partners && partners.some((p) => p.status === 'pending') && (
         <p className="text-sm font-semibold text-amber border border-amber/30 bg-amber/10 p-3 mb-3">
-          {partners.filter((p) => p.status === 'pending').length} application(s) waiting for your decision. Look at their profile link, then Approve or Reject. Applicants were told to expect an answer within 24 to 48 hours.
+          {partners.filter((p) => p.status === 'pending').length} application(s) waiting for your decision. Look at their profile link, then Approve or Reject. Applicants were told to expect an answer within 1 to 2 business days.
         </p>
       )}
 

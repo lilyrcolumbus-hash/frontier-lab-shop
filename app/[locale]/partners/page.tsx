@@ -36,7 +36,7 @@ export default async function PartnersPage({ params }: { params: { locale: strin
   ]
   const steps = [
     { title: 'Apply below', text: 'Add your profile link and PayPal email. It takes two minutes.' },
-    { title: 'Get your link', text: 'We review every application within 24 to 48 hours. If you are approved, your personal link and private dashboard arrive by email. Share it on any page: the shop, a product or a guide.' },
+    { title: 'Get your link', text: 'We review every application within 1 to 2 business days. If you are approved, your personal link and private dashboard arrive by email. Share it on any page: the shop, a product or a guide.' },
     { title: 'Get paid', text: `Each commission becomes payable ${COMMISSION_HOLD_DAYS} days after the order. We pay monthly by PayPal.` },
   ]
   const goodToKnow = [
@@ -58,7 +58,7 @@ export default async function PartnersPage({ params }: { params: { locale: strin
             Earn <span className="text-amber">{DEFAULT_PARTNER_COMMISSION}%</span> on every sale you bring
           </h1>
           <p className="mt-4 max-w-xl text-lg text-cream-muted leading-relaxed">
-            Love growing mushrooms and talking about it? Apply in two minutes and hear back within 24 to 48 hours. Sell more and your rate grows
+            Love growing mushrooms and talking about it? Apply in two minutes and hear back within 1 to 2 business days. Sell more and your rate grows
             to {topTier.percent}%.
           </p>
           <a href="#join" className="inline-block mt-7 bg-amber text-bg px-6 py-3 text-sm font-semibold tracking-wide hover:bg-amber-bright transition-colors">
@@ -115,11 +115,11 @@ export default async function PartnersPage({ params }: { params: { locale: strin
 
         <section id="join" className="scroll-mt-28">
           <h2 className="font-heading font-medium text-2xl tracking-tight text-cream">Apply to join</h2>
-          <p className="mt-2 mb-6 text-sm text-cream-muted">We reply within 24 to 48 hours (business days). Nothing is charged and there is nothing to install.</p>
+          <p className="mt-2 mb-6 text-sm text-cream-muted">Nothing is charged and there is nothing to install.</p>
           {IS_DEMO ? (
             <p className="text-sm text-cream-muted border border-ds-border p-4">Partner sign-up is switched off in this portfolio demo.</p>
           ) : (
-            <JoinForm commissionPercent={DEFAULT_PARTNER_COMMISSION} commissionDays={COMMISSION_HOLD_DAYS} sampleOptions={sampleOptions} />
+            <JoinForm commissionPercent={DEFAULT_PARTNER_COMMISSION} tierPercents={[midTier.percent, topTier.percent]} commissionDays={COMMISSION_HOLD_DAYS} sampleOptions={sampleOptions} />
           )}
         </section>
       </div>
