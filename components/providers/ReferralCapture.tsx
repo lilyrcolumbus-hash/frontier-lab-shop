@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { REF_CODE_PATTERN, REF_CODE_STORAGE_KEY } from '@/lib/ref-code'
+import { REF_CODE_PATTERN, REF_CODE_SAVED_AT_KEY, REF_CODE_STORAGE_KEY } from '@/lib/ref-code'
 
 /**
  * Remembers ?ref=CODE from any page (a collaborator's link may point anywhere) so checkout can
@@ -15,6 +15,7 @@ function Capture() {
     const ref = searchParams.get('ref')
     if (ref && REF_CODE_PATTERN.test(ref)) {
       localStorage.setItem(REF_CODE_STORAGE_KEY, ref)
+      localStorage.setItem(REF_CODE_SAVED_AT_KEY, String(Date.now())) // starts the REF_LINK_DAYS clock
     }
   }, [searchParams])
   return null

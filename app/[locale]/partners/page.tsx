@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { JoinForm } from '@/components/partners/JoinForm'
 import { DEFAULT_PARTNER_COMMISSION, COMMISSION_HOLD_DAYS, PARTNER_TIERS } from '@/lib/partners'
 import { IS_DEMO } from '@/lib/site-mode'
+import { REF_LINK_DAYS } from '@/lib/ref-code'
 
 export const metadata = {
   title: 'Partner Program',
@@ -39,6 +40,7 @@ export default async function PartnersPage({ params }: { params: { locale: strin
     { title: 'Get paid', text: `Each commission becomes payable ${COMMISSION_HOLD_DAYS} days after the order. We pay monthly by PayPal.` },
   ]
   const goodToKnow = [
+    ...(REF_LINK_DAYS ? [`Your link counts for ${REF_LINK_DAYS} days after someone clicks it. If they buy within that time, the sale is yours.`] : []),
     'Commission is a percent of the order subtotal after any discount. Shipping and tax are not included.',
     'Refunded or cancelled orders earn nothing, and neither do orders you place yourself.',
     'PayPal fees come out of your payment.',

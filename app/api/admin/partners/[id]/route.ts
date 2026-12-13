@@ -5,7 +5,7 @@ import { moveInventory } from '@/lib/inventory'
 import { recordOrderEvent } from '@/lib/order-events'
 import { stripe } from '@/lib/stripe'
 import { withStoreAdmin } from '@/lib/with-store-admin'
-import { toSheetPartner, toSheetSale, payableCutoff, COMMISSION_HOLD_DAYS, dashboardUrl, partnerLinks } from '@/lib/partners'
+import { toSheetPartner, toSheetSale, payableCutoff, COMMISSION_HOLD_DAYS, dashboardUrl, partnerLinks, RESERVED_PARTNER_CODES } from '@/lib/partners'
 import { syncPartnerToSheet, syncSaleToSheet } from '@/lib/partner-sheet'
 import { sendPartnerRejected, sendPartnerWelcome } from '@/lib/partner-email'
 
@@ -14,6 +14,14 @@ const patchSchema = z.union([
   z.object({ markCommissionsPaid: z.literal(true) }),
   z.object({ sample: z.enum(['approve', 'reject']) }),
   z.object({ decision: z.enum(['approve', 'reject']) }),
+  z.object({
+    edit: z.object({
+      code: z.string().trim().min(3).max(40).regex(/^[A-Z0-9-]+$/i, 'Letters, numbers and - only'),
+      commissionPercent: z.coerce.number().int().min(0).max(100),
+      payoutInfo: z.string().trim().max(200),
+      notes: z.string().trim().max(1000),
+    }),
+  }),
 ])
 
 export const PATCH = withStoreAdmin<{ params: { id: string } }>(async (req, { store, user }, { params }) => {
@@ -22,6 +30,28 @@ export const PATCH = withStoreAdmin<{ params: { id: string } }>(async (req, { st
 
   const partner = await prisma.partner.findUnique({ where: { id: params.id } })
   if (!partner || partner.storeId !== store.id) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+
+  if ('edit' in parsed.data) {
+    const { commissionPercent, payoutInfo, notes } = parsed.data.edit
+    const code = parsed.data.edit.code.toUpperCase()
+    if (code !== partner.code) {
+      // A customer discount lives in Stripe under the old code, and Stripe cannot rename it.
+      if (partner.stripePromotionCodeId) {
+        return NextResponse.json({ error: 'This partner has a customer discount code in Stripe, so the code cannot change.' }, { status: 409 })
+      }
+      if (RESERVED_PARTNER_CODES.has(code)) return NextResponse.json({ error: 'That code is reserved. Pick another one.' }, { status: 409 })
+      if (await prisma.partner.findUnique({ where: { code } })) return NextResponse.json({ error: 'That code is already in use' }, { status: 409 })
+    }
+    try {
+      const updated = await prisma.partner.update({ where: { id: partner.id }, data: { code, commissionPercent, payoutInfo, notes } })
+      await syncPartnerToSheet(toSheetPartner(updated))
+      return NextResponse.json({ partner: { id: updated.id, code: updated.code } })
+    } catch (err) {
+      // Two edits racing for the same code hit the unique constraint.
+      console.error('Could not update partner', partner.id, err)
+      return NextResponse.json({ error: 'Could not save the changes' }, { status: 500 })
+    }
+  }
 
   if ('decision' in parsed.data) {
     // Guards a double click: only a pending application can be decided, once.

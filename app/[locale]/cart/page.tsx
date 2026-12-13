@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useLocale } from 'next-intl'
 import { useCartStore } from '@/lib/cart-store'
 import { formatPrice } from '@/lib/utils'
-import { REF_CODE_STORAGE_KEY } from '@/lib/ref-code'
+import { readStoredRefCode } from '@/lib/ref-code'
 import { Button } from '@/components/ui/Button'
 
 export default function CartPage() {
@@ -21,7 +21,7 @@ export default function CartPage() {
       const res = await fetch('/api/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items, locale, ref: localStorage.getItem(REF_CODE_STORAGE_KEY) ?? undefined }),
+        body: JSON.stringify({ items, locale, ref: readStoredRefCode() }),
       })
       const data = await res.json()
       if (data.url) {

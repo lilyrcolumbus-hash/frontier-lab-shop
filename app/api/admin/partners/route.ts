@@ -3,8 +3,9 @@ import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { stripe } from '@/lib/stripe'
 import { withStoreAdmin } from '@/lib/with-store-admin'
-import { generateAccessToken, partnerLinks, payableCutoff, toSheetPartner } from '@/lib/partners'
+import { dashboardUrl, generateAccessToken, partnerLinks, payableCutoff, toSheetPartner, RESERVED_PARTNER_CODES } from '@/lib/partners'
 import { syncPartnerToSheet } from '@/lib/partner-sheet'
+import { sendPartnerWelcome } from '@/lib/partner-email'
 
 const createPartnerSchema = z.object({
   name: z.string().trim().min(1).max(120),
@@ -13,6 +14,7 @@ const createPartnerSchema = z.object({
   discountPercent: z.coerce.number().int().min(0).max(100).default(0),
   commissionPercent: z.coerce.number().int().min(0).max(100),
   notes: z.string().trim().max(1000).default(''),
+  payoutInfo: z.string().trim().max(200).default(''),
 })
 
 export const GET = withStoreAdmin(async (_req, { store }) => {
@@ -56,6 +58,8 @@ export const GET = withStoreAdmin(async (_req, { store }) => {
       payoutInfo: partner.payoutInfo,
       notes: partner.notes,
       links: partnerLinks(partner.code),
+      // Only approved partners have a dashboard worth sharing; the link is their private secret.
+      dashboardLink: partner.status === 'approved' ? dashboardUrl(partner.accessToken) : null,
       sample: partner.samples[0]
         ? {
             status: partner.samples[0].status,
@@ -84,9 +88,12 @@ export const POST = withStoreAdmin(async (req, { store }) => {
   if (!parsed.success) {
     return NextResponse.json({ error: 'Invalid partner', details: parsed.error.flatten() }, { status: 400 })
   }
-  const { name, email, discountPercent, commissionPercent, notes } = parsed.data
+  const { name, email, discountPercent, commissionPercent, notes, payoutInfo } = parsed.data
   const code = parsed.data.code.toUpperCase()
 
+  if (RESERVED_PARTNER_CODES.has(code)) {
+    return NextResponse.json({ error: 'That code is reserved. Pick another one.' }, { status: 409 })
+  }
   if (await prisma.partner.findUnique({ where: { code } })) {
     return NextResponse.json({ error: 'That code is already in use' }, { status: 409 })
   }
@@ -109,10 +116,19 @@ export const POST = withStoreAdmin(async (req, { store }) => {
 
   try {
     const partner = await prisma.partner.create({
-      data: { storeId: store.id, name, email, code, discountPercent, commissionPercent, notes, stripePromotionCodeId: promotionCodeId, accessToken: generateAccessToken() },
+      data: { storeId: store.id, name, email, code, discountPercent, commissionPercent, notes, payoutInfo, stripePromotionCodeId: promotionCodeId, accessToken: generateAccessToken() },
     })
     await syncPartnerToSheet(toSheetPartner(partner))
-    return NextResponse.json({ partner: { id: partner.id, code: partner.code, links: partnerLinks(partner.code) } })
+    // Same welcome email an approved applicant gets. It must not undo a partner that was already saved.
+    const emailed = await sendPartnerWelcome({
+      to: partner.email,
+      name: partner.name,
+      code: partner.code,
+      commissionPercent: partner.commissionPercent,
+      referralLink: partnerLinks(partner.code).home,
+      dashboardLink: dashboardUrl(partner.accessToken),
+    })
+    return NextResponse.json({ partner: { id: partner.id, code: partner.code, links: partnerLinks(partner.code) }, emailed })
   } catch (err) {
     // The code exists in Stripe but not in our database: deactivate it so it cannot be redeemed.
     if (promotionCodeId) await stripe.promotionCodes.update(promotionCodeId, { active: false }).catch((cleanupErr) => console.error('Could not deactivate orphan code', cleanupErr))
