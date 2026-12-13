@@ -12,6 +12,8 @@ export default function NewPartnerPage() {
   const [commissionPercent, setCommissionPercent] = useState('')
   const [discountPercent, setDiscountPercent] = useState('')
   const [notes, setNotes] = useState('')
+  const [payoutInfo, setPayoutInfo] = useState('')
+  const [notEmailed, setNotEmailed] = useState(false)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -30,11 +32,18 @@ export default function NewPartnerPage() {
           commissionPercent: Number(commissionPercent),
           discountPercent: discountPercent ? Number(discountPercent) : 0,
           notes,
+          payoutInfo,
         }),
       })
       if (!res.ok) {
         const data = await res.json().catch(() => null)
         setError(data?.error ?? 'Could not create the partner')
+        return
+      }
+      const data = await res.json().catch(() => null)
+      if (data?.emailed === false) {
+        // Saved, but the welcome email could not go out: say so instead of leaving quietly.
+        setNotEmailed(true)
         return
       }
       router.push('/admin/partners')
@@ -44,6 +53,19 @@ export default function NewPartnerPage() {
     } finally {
       setSaving(false)
     }
+  }
+
+  if (notEmailed) {
+    return (
+      <div className="max-w-md">
+        <h1 className="font-heading font-medium text-2xl text-cream mb-6">Partner saved</h1>
+        <p className="text-sm text-cream mb-4">
+          The partner was saved, but the welcome email could not be sent. Go to Partners, use Copy dashboard link and
+          Copy referral link, and send both to the partner yourself.
+        </p>
+        <a href="/admin/partners" className="text-accent hover:underline text-sm">Back to Partners</a>
+      </div>
+    )
   }
 
   return (
@@ -80,7 +102,11 @@ export default function NewPartnerPage() {
         <p className="text-xs text-cream-muted">
           Leave the discount empty if the link should only track sales. The store-wide first-order discount is made in Discounts.
         </p>
+        <Input label="PayPal email (optional)" type="email" value={payoutInfo} onChange={(e) => setPayoutInfo(e.target.value)} />
         <Input label="Notes (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} />
+        <p className="text-xs text-cream-muted">
+          When you save, the partner gets the welcome email with their referral link and private dashboard.
+        </p>
         {error && <p className="text-sm text-error">{error}</p>}
         <button
           type="submit"

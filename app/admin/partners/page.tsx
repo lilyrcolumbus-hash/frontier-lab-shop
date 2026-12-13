@@ -7,6 +7,7 @@ import { useAdminList } from '@/components/admin/useAdminList'
 import { ListState } from '@/components/admin/ListState'
 import { DataTable, type DataTableColumn } from '@/components/admin/DataTable'
 import { StatusPill } from '@/components/admin/StatusPill'
+import { Input } from '@/components/ui/Input'
 
 interface AdminPartner {
   id: string
@@ -28,6 +29,7 @@ interface AdminPartner {
   payoutInfo: string
   notes: string
   links: { home: string; shop: string }
+  dashboardLink: string | null
   sample: { status: string; productName: string; orderId: string | null; address: string } | null
 }
 
@@ -37,6 +39,40 @@ export default function AdminPartnersPage() {
   const [message, setMessage] = useState('')
   const [copied, setCopied] = useState('')
   const sheetConfigured = meta.sheetConfigured === true
+  const [editing, setEditing] = useState<{ id: string; name: string; code: string; commissionPercent: string; payoutInfo: string; notes: string } | null>(null)
+
+  function startEdit(p: AdminPartner) {
+    setMessage('')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+    setEditing({ id: p.id, name: p.name, code: p.code, commissionPercent: String(p.commissionPercent), payoutInfo: p.payoutInfo, notes: p.notes })
+  }
+
+  async function saveEdit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!editing) return
+    const { id, name, code, commissionPercent, payoutInfo, notes } = editing
+    setBusyId(id)
+    setMessage('')
+    try {
+      const res = await fetch(`/api/admin/partners/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ edit: { code, commissionPercent: Number(commissionPercent), payoutInfo, notes } }),
+      })
+      const data = (await res.json().catch(() => null)) as Record<string, unknown> | null
+      if (!res.ok) {
+        setMessage(String(data?.error ?? 'That did not work'))
+        return
+      }
+      setEditing(null)
+      setMessage(`Changes saved for ${name}`)
+      void reload()
+    } catch {
+      setMessage('Could not reach the server. Check your connection and try again.')
+    } finally {
+      setBusyId(null)
+    }
+  }
 
   async function send(url: string, init: RequestInit, id: string, okMessage: (data: Record<string, unknown>) => string) {
     setBusyId(id)
@@ -106,6 +142,23 @@ export default function AdminPartnersPage() {
           {copied === p.links.home ? 'Copied ✓' : p.links.home}
         </button>
       ),
+    },
+    {
+      key: 'dashboard',
+      header: 'Dashboard',
+      render: (p) =>
+        p.dashboardLink ? (
+          <button
+            type="button"
+            onClick={(e) => { e.preventDefault(); void copy(p.dashboardLink!) }}
+            className="text-xs font-medium text-accent hover:underline text-left whitespace-nowrap"
+            title="Copy the partner's private dashboard link, to send it to them"
+          >
+            {copied === p.dashboardLink ? 'Copied ✓' : 'Copy dashboard link'}
+          </button>
+        ) : (
+          <span className="text-cream-muted">—</span>
+        ),
     },
     { key: 'sales', header: 'Sales', render: (p) => <span className="text-cream-muted">{p.salesCount} · {formatPrice(p.revenue)}</span> },
     {
@@ -194,6 +247,13 @@ export default function AdminPartnersPage() {
         ) : p.status === 'rejected' ? null : (
         <div className="flex flex-col items-end gap-1">
           <button
+            onClick={(e) => { e.preventDefault(); startEdit(p) }}
+            disabled={busyId === p.id}
+            className="text-xs font-semibold text-accent hover:underline disabled:opacity-40"
+          >
+            Edit
+          </button>
+          <button
             onClick={(e) => { e.preventDefault(); void patch(p, { markCommissionsPaid: true }, (d) => `Marked ${String(d.marked ?? 0)} sale(s) as paid for ${p.name}`) }}
             disabled={busyId === p.id || !p.canPayNow}
             title={p.canPayNow ? 'Mark the ready commission as paid' : 'Nothing payable yet: commissions are payable 30 days after the order'}
@@ -244,6 +304,43 @@ export default function AdminPartnersPage() {
       )}
 
       {message && <p className="text-sm text-cream mb-3">{message}</p>}
+
+      {editing && (
+        <form onSubmit={saveEdit} className="bg-surface border border-ds-border rounded-none p-6 mb-5 max-w-md space-y-4">
+          <h2 className="font-heading font-medium text-lg text-cream">Edit {editing.name}</h2>
+          <Input
+            label="Code (used in the referral link)"
+            value={editing.code}
+            onChange={(e) => setEditing({ ...editing, code: e.target.value.toUpperCase() })}
+            required
+          />
+          <p className="text-xs text-cream-muted">If you change the code, links the partner already shared stop tracking sales. Send them the new link.</p>
+          <Input
+            label="Commission (% of the sale subtotal)"
+            type="number"
+            min={0}
+            max={100}
+            value={editing.commissionPercent}
+            onChange={(e) => setEditing({ ...editing, commissionPercent: e.target.value })}
+            required
+          />
+          <p className="text-xs text-cream-muted">A new rate counts for new sales only. Sales already made keep their commission.</p>
+          <Input label="PayPal email" type="email" value={editing.payoutInfo} onChange={(e) => setEditing({ ...editing, payoutInfo: e.target.value })} />
+          <Input label="Notes" value={editing.notes} onChange={(e) => setEditing({ ...editing, notes: e.target.value })} />
+          <div className="flex gap-3">
+            <button
+              type="submit"
+              disabled={busyId === editing.id}
+              className="px-4 py-2 rounded-none bg-cream text-surface text-sm font-semibold hover:bg-cream/90 disabled:opacity-50"
+            >
+              {busyId === editing.id ? 'Saving…' : 'Save changes'}
+            </button>
+            <button type="button" onClick={() => setEditing(null)} className="px-4 py-2 rounded-none border border-ds-border text-sm text-cream hover:bg-surface">
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
 
       {partners === null ? (
         <ListState error={error} onRetry={reload} />
