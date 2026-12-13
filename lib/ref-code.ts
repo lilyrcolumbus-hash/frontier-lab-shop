@@ -10,12 +10,11 @@ export function normalizeRefCode(value: unknown): string | null {
 }
 
 /**
- * How many days a referral link keeps counting after the visitor clicks it. null = it never
- * expires (the visitor's next purchase on this browser is credited, however late).
- * THE OWNER'S CHOICE: set a number here (for example 30) once it is decided, and say the same
- * number on the /partners page.
+ * How many days a referral link keeps counting after the visitor clicks it (owner's choice,
+ * 2026-12-13: 90). A newer click on any partner link starts the clock again. null = never expires.
+ * The /partners page reads this number, so changing it here changes what partners are told.
  */
-export const REF_LINK_DAYS: number | null = null
+export const REF_LINK_DAYS: number | null = 90
 
 /** When the code was saved (milliseconds), so it can expire after REF_LINK_DAYS. */
 export const REF_CODE_SAVED_AT_KEY = 'frontierlab_ref_code_saved_at'
