@@ -58,6 +58,9 @@ export function toSheetSale(order: Order, partnerCode: string): SheetSale {
 }
 
 /** Starting commission for partners who sign up on their own. Admin-created partners set their own. */
+/** Days after a rejection before the same email may apply again (the rejection email says so). */
+export const PARTNER_REAPPLY_DAYS = 90
+
 export const DEFAULT_PARTNER_COMMISSION = 15
 
 /**
