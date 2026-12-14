@@ -1,4 +1,5 @@
 import { Resend } from 'resend'
+import { PARTNER_REAPPLY_DAYS } from '@/lib/partners'
 
 function escapeHtml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -90,13 +91,13 @@ export function sendPartnerRejected(input: { to: string; name: string }) {
     `Hi ${input.name},`,
     '',
     'Thank you for your interest in the Frontier Lab partner program. We are not able to approve your application right now.',
-    'You are welcome to apply again in the future.',
+    `You are welcome to apply again in ${PARTNER_REAPPLY_DAYS} days.`,
     '',
     'Frontier Lab',
   ].join('\n')
   const html = `<p>Hi ${escapeHtml(input.name)},</p>
 <p>Thank you for your interest in the Frontier Lab partner program. We are not able to approve your application right now.</p>
-<p>You are welcome to apply again in the future.</p>
+<p>You are welcome to apply again in ${PARTNER_REAPPLY_DAYS} days.</p>
 <p>Frontier Lab</p>`
   return send(input.to, subject, text, html)
 }
