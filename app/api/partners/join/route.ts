@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { getCurrentStore } from '@/lib/current-store'
 import { IS_DEMO } from '@/lib/site-mode'
-import { DEFAULT_PARTNER_COMMISSION, PARTNER_REAPPLY_DAYS, generateAccessToken, generatePartnerCode } from '@/lib/partners'
+import { DEFAULT_PARTNER_COMMISSION, generateAccessToken, generatePartnerCode, partnerCanReapplyFrom } from '@/lib/partners'
 import { sendNewPartnerAlert, sendPartnerReceived } from '@/lib/partner-email'
 
 // Public application. Nobody is active until the owner approves it in /admin/partners; the private
@@ -54,20 +54,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Too many sign-ups right now. Please try again later.' }, { status: 429 })
     }
 
-    // One application per email. A rejected email may apply again PARTNER_REAPPLY_DAYS after the
-    // rejection (a rejected row is never edited after the decision, so updatedAt is the rejection date).
+    // One application per email. A rejected email may apply again PARTNER_REAPPLY_DAYS after the rejection.
     const existing = await prisma.partner.findFirst({ where: { storeId: store.id, email } })
     let previousRejection: { id: string; rejectedOn: Date } | null = null
     if (existing) {
       if (existing.status !== 'rejected') {
         return NextResponse.json({ error: 'This email is already registered. Check your inbox for your link.' }, { status: 409 })
       }
-      const canApplyFrom = new Date(existing.updatedAt.getTime() + PARTNER_REAPPLY_DAYS * 24 * 60 * 60 * 1000)
+      const canApplyFrom = partnerCanReapplyFrom(existing)
       if (canApplyFrom > new Date()) {
         const day = canApplyFrom.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' })
         return NextResponse.json({ error: `Thank you for your interest. You can apply again with this email from ${day}.` }, { status: 409 })
       }
-      previousRejection = { id: existing.id, rejectedOn: existing.updatedAt }
+      previousRejection = { id: existing.id, rejectedOn: existing.decidedAt ?? existing.updatedAt }
     }
     // The referral code is made from the name; the owner can change it later in the admin.
     const code = await generatePartnerCode(name)

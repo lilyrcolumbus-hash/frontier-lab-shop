@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { stripe } from '@/lib/stripe'
 import { withStoreAdmin } from '@/lib/with-store-admin'
-import { dashboardUrl, generateAccessToken, partnerLinks, payableCutoff, toSheetPartner, RESERVED_PARTNER_CODES } from '@/lib/partners'
+import { dashboardUrl, generateAccessToken, partnerCanReapplyFrom, partnerLinks, payableCutoff, toSheetPartner, RESERVED_PARTNER_CODES } from '@/lib/partners'
 import { syncPartnerToSheet } from '@/lib/partner-sheet'
 import { sendPartnerWelcome } from '@/lib/partner-email'
 
@@ -47,6 +47,9 @@ export const GET = withStoreAdmin(async (_req, { store }) => {
       active: partner.active,
       status: partner.status,
       createdAt: partner.createdAt,
+      source: partner.source,
+      decidedAt: partner.decidedAt,
+      canApplyAgainFrom: partner.status === 'rejected' ? partnerCanReapplyFrom(partner) : null,
       salesCount: own.length,
       revenue: own.reduce((sum, o) => sum + o.subtotal, 0),
       commissionEarned: earned,

@@ -753,6 +753,7 @@ model Partner {
   payoutInfo            String   @default("") // how to pay them (PayPal / Zelle email), given at sign-up
   source                String   @default("admin") // 'admin' | 'signup'
   status                String   @default("approved") // 'pending' (applied, waiting for the owner) | 'approved' | 'rejected'
+  decidedAt             DateTime? // when the owner approved or rejected the application (null for older rows and admin-added partners)
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
 
