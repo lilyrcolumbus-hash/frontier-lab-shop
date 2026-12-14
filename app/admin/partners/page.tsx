@@ -31,6 +31,28 @@ interface AdminPartner {
   links: { home: string; shop: string }
   dashboardLink: string | null
   sample: { status: string; productName: string; orderId: string | null; address: string } | null
+  createdAt: string
+  source: string
+  decidedAt: string | null
+  canApplyAgainFrom: string | null
+}
+
+// Dates in the admin read like "Dec 14, 2026" (New York time, where the store is run).
+const formatDay = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' }) : null
+
+function PartnerDates({ p }: { p: AdminPartner }) {
+  const lines: string[] = [`${p.source === 'signup' ? 'Applied' : 'Added'}: ${formatDay(p.createdAt)}`]
+  if (p.status === 'approved' && p.source === 'signup') lines.push(`Approved: ${formatDay(p.decidedAt) ?? 'not saved'}`)
+  if (p.status === 'rejected') {
+    lines.push(`Rejected: ${formatDay(p.decidedAt) ?? 'not saved'}`)
+    if (p.canApplyAgainFrom) lines.push(`Can apply again: ${formatDay(p.canApplyAgainFrom)}`)
+  }
+  return (
+    <div className="mt-1 space-y-0.5">
+      {lines.map((line) => <div key={line} className="text-xs text-cream-muted whitespace-nowrap">{line}</div>)}
+    </div>
+  )
 }
 
 export default function AdminPartnersPage() {
@@ -213,14 +235,18 @@ export default function AdminPartnersPage() {
     {
       key: 'status',
       header: 'Status',
-      render: (p) =>
-        p.status === 'pending' ? (
-          <span className="text-xs font-semibold text-amber">Waiting for approval</span>
-        ) : p.status === 'rejected' ? (
-          <span className="text-xs text-cream-muted">Rejected</span>
-        ) : (
-          <StatusPill status={p.active ? 'active' : 'archived'} />
-        ),
+      render: (p) => (
+        <div>
+          {p.status === 'pending' ? (
+            <span className="text-xs font-semibold text-amber">Waiting for approval</span>
+          ) : p.status === 'rejected' ? (
+            <span className="text-xs text-cream-muted">Rejected</span>
+          ) : (
+            <StatusPill status={p.active ? 'active' : 'archived'} />
+          )}
+          <PartnerDates p={p} />
+        </div>
+      ),
     },
     {
       key: 'actions',

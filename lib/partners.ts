@@ -61,6 +61,12 @@ export function toSheetSale(order: Order, partnerCode: string): SheetSale {
 /** Days after a rejection before the same email may apply again (the rejection email says so). */
 export const PARTNER_REAPPLY_DAYS = 90
 
+/** The first day a rejected email may apply again. Older rows have no decidedAt, so updatedAt stands in. */
+export function partnerCanReapplyFrom(partner: { decidedAt: Date | null; updatedAt: Date }): Date {
+  const rejectedOn = partner.decidedAt ?? partner.updatedAt
+  return new Date(rejectedOn.getTime() + PARTNER_REAPPLY_DAYS * 24 * 60 * 60 * 1000)
+}
+
 export const DEFAULT_PARTNER_COMMISSION = 15
 
 /**
