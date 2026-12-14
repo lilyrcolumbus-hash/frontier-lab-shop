@@ -7,9 +7,10 @@ function escapeHtml(value: string): string {
 /** Sends one plain message through Resend. Returns instead of throwing: signing up must not fail on email. */
 async function send(to: string, subject: string, text: string, html: string) {
   const apiKey = process.env.RESEND_API_KEY
-  const from = process.env.RESEND_FROM_EMAIL
+  // Partner emails can have their own sender (e.g. partners@). If it is not set, they use the store sender.
+  const from = process.env.RESEND_PARTNERS_FROM_EMAIL || process.env.RESEND_FROM_EMAIL
   if (!apiKey || !from) {
-    console.warn('[partner-email] Email is not configured (RESEND_API_KEY / RESEND_FROM_EMAIL)')
+    console.warn('[partner-email] Email is not configured (RESEND_API_KEY / RESEND_PARTNERS_FROM_EMAIL or RESEND_FROM_EMAIL)')
     return false
   }
   try {
