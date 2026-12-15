@@ -61,7 +61,16 @@ async function recordOrder(session: Stripe.Checkout.Session) {
     limit: 100,
   })
 
-  const shipping = session.shipping_details ?? session.customer_details
+  // Stripe moved shipping_details into collected_information in API version 2025-03-31.basil,
+  // and a webhook event follows the endpoint's own API version, not this file's. Read both places
+  // so the street, city and state are never lost. customer_details is only the billing fallback
+  // (often just a ZIP code and country), which is what reached the first order's email.
+  const collected = (
+    session as unknown as {
+      collected_information?: { shipping_details?: typeof session.shipping_details } | null
+    }
+  ).collected_information
+  const shipping = session.shipping_details ?? collected?.shipping_details ?? session.customer_details
   const address = shipping?.address
 
   const items = lineItems.data.map((item) => {
