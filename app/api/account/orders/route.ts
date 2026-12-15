@@ -13,7 +13,8 @@ export async function GET() {
   }
 
   const orders = await prisma.order.findMany({
-    where: { email: user.email },
+    // Emails can differ only in capital letters between the account and the Stripe checkout.
+    where: { email: { equals: user.email, mode: 'insensitive' } },
     include: { items: true },
     orderBy: { createdAt: 'desc' },
   })
