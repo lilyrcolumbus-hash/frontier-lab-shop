@@ -5,6 +5,7 @@ import { getCurrentStore } from '@/lib/current-store'
 import { IS_DEMO } from '@/lib/site-mode'
 import { DEFAULT_PARTNER_COMMISSION, generateAccessToken, generatePartnerCode, partnerCanReapplyFrom } from '@/lib/partners'
 import { sendNewPartnerAlert, sendPartnerReceived } from '@/lib/partner-email'
+import { checkUsAddress, normalizeUsState } from '@/lib/us-address'
 
 // Public application. Nobody is active until the owner approves it in /admin/partners; the private
 // dashboard link is emailed on approval. Safeguards: a hidden honeypot field, one application per
@@ -28,6 +29,13 @@ const joinSchema = z.object({
       state: z.string().trim().min(2).max(60),
       postalCode: z.string().trim().min(3).max(12),
     })
+    // A real US address: house number and street, city, a US state and a 5-digit ZIP.
+    .superRefine((s, ctx) => {
+      const errors = checkUsAddress(s)
+      const first = Object.values(errors)[0]
+      if (first) ctx.addIssue({ code: z.ZodIssueCode.custom, message: first })
+    })
+    .transform((s) => ({ ...s, state: normalizeUsState(s.state) ?? s.state }))
     .optional(),
   website: z.string().max(0).optional(), // honeypot: real people never see or fill it
 })

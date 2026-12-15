@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
+import { US_STATES, checkUsAddress, type UsAddressErrors } from '@/lib/us-address'
 
 interface JoinResult {
   sampleRequested?: boolean
@@ -29,12 +30,21 @@ export function JoinForm({ commissionPercent, tierPercents, commissionDays, samp
   const [state, setState] = useState('')
   const [postalCode, setPostalCode] = useState('')
   const [error, setError] = useState('')
+  const [addressErrors, setAddressErrors] = useState<UsAddressErrors>({})
   const [submitting, setSubmitting] = useState(false)
   const [result, setResult] = useState<JoinResult | null>(null)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError('')
+    if (wantsSample) {
+      const errors = checkUsAddress({ line1, city, state, postalCode })
+      setAddressErrors(errors)
+      if (Object.keys(errors).length > 0) {
+        setError('Please check the shipping address for your free sample.')
+        return
+      }
+    }
     setSubmitting(true)
     try {
       const res = await fetch('/api/partners/join', {
@@ -118,20 +128,34 @@ export function JoinForm({ commissionPercent, tierPercents, commissionDays, samp
                   value={variantId}
                   onChange={(e) => setVariantId(e.target.value)}
                   required
-                  className="w-full rounded-none border border-ds-border bg-bg px-3 py-2 text-sm text-cream"
+                  className={`w-full bg-surface border rounded-none px-4 py-3 text-cream font-body text-base transition-colors focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent ${addressErrors.state ? 'border-error' : 'border-ds-border'}`}
                 >
                   <option value="">Choose a product…</option>
                   {sampleOptions.map((o) => <option key={o.variantId} value={o.variantId}>{o.label}</option>)}
                 </select>
               </div>
               <Input label="Full name for the package" value={shippingName} onChange={(e) => setShippingName(e.target.value)} required />
-              <Input label="Address" value={line1} onChange={(e) => setLine1(e.target.value)} required />
-              <Input label="Apartment, suite (optional)" value={line2} onChange={(e) => setLine2(e.target.value)} />
+              <Input label="Address" placeholder="123 W Wayne St" autoComplete="address-line1" value={line1} error={addressErrors.line1} onChange={(e) => setLine1(e.target.value)} required />
+              <Input label="Apartment, suite (optional)" autoComplete="address-line2" value={line2} onChange={(e) => setLine2(e.target.value)} />
               <div className="grid grid-cols-2 gap-3">
-                <Input label="City" value={city} onChange={(e) => setCity(e.target.value)} required />
-                <Input label="State" value={state} onChange={(e) => setState(e.target.value)} required />
+                <Input label="City" autoComplete="address-level2" value={city} error={addressErrors.city} onChange={(e) => setCity(e.target.value)} required />
+                <div>
+                  <label className="block text-sm font-medium text-cream-muted mb-1.5" htmlFor="sample-state">State</label>
+                  <select
+                    id="sample-state"
+                    autoComplete="address-level1"
+                    value={state}
+                    onChange={(e) => setState(e.target.value)}
+                    required
+                    className={`w-full bg-surface border rounded-none px-4 py-3 text-cream font-body text-base transition-colors focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent ${addressErrors.state ? 'border-error' : 'border-ds-border'}`}
+                  >
+                    <option value="">Choose a state…</option>
+                    {US_STATES.map((s) => <option key={s.code} value={s.code}>{s.name}</option>)}
+                  </select>
+                  {addressErrors.state && <p className="mt-1.5 text-sm text-error">{addressErrors.state}</p>}
+                </div>
               </div>
-              <Input label="ZIP code" value={postalCode} onChange={(e) => setPostalCode(e.target.value)} required />
+              <Input label="ZIP code" inputMode="numeric" autoComplete="postal-code" placeholder="45805" value={postalCode} error={addressErrors.postalCode} onChange={(e) => setPostalCode(e.target.value)} required />
             </div>
           )}
         </div>
