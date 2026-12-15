@@ -44,7 +44,7 @@ export function sendPartnerWelcome(input: {
     `Your referral link: ${input.referralLink}`,
     `Your private dashboard (keep it to yourself): ${input.dashboardLink}`,
     '',
-    'Any page of our shop works: open the dashboard to build a link to a specific product.',
+    'This one link works for every product. Whatever your visitors buy in our shop counts for you.',
     'Commissions are paid by hand, using the payout details you gave us.',
     '',
     'Frontier Lab',
@@ -53,7 +53,7 @@ export function sendPartnerWelcome(input: {
 <p>Welcome to the Frontier Lab partner program. You earn <strong>${input.commissionPercent}%</strong> of the order subtotal on every sale that comes through your link.</p>
 <p><strong>Your referral link:</strong><br><a href="${escapeHtml(input.referralLink)}">${escapeHtml(input.referralLink)}</a></p>
 <p><strong>Your private dashboard</strong> (keep it to yourself):<br><a href="${escapeHtml(input.dashboardLink)}">${escapeHtml(input.dashboardLink)}</a></p>
-<p>Any page of our shop works: open the dashboard to build a link to a specific product.<br>Commissions are paid by hand, using the payout details you gave us.</p>
+<p>This one link works for every product. Whatever your visitors buy in our shop counts for you.<br>Commissions are paid by hand, using the payout details you gave us.</p>
 <p>Frontier Lab</p>`
   return send(input.to, subject, text, html)
 }

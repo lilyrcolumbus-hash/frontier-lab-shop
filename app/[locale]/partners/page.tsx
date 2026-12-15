@@ -36,7 +36,7 @@ export default async function PartnersPage({ params }: { params: { locale: strin
   ]
   const steps = [
     { title: 'Apply below', text: 'Add your profile link and PayPal email. It takes two minutes.' },
-    { title: 'Get your link', text: 'We review every application within 1 to 2 business days. If you are approved, your personal link and private dashboard arrive by email. Share it on any page: the shop, a product or a guide.' },
+    { title: 'Get your link', text: 'We review every application within 1 to 2 business days. If you are approved, your personal link and private dashboard arrive by email. One link works for every product in the shop.' },
     { title: 'Get paid', text: `Each commission becomes payable ${COMMISSION_HOLD_DAYS} days after the order. We pay monthly by PayPal.` },
   ]
   const goodToKnow = [
