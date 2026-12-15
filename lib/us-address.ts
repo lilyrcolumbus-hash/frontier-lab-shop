@@ -34,12 +34,12 @@ export type UsAddressErrors = Partial<Record<keyof UsAddressInput, string>>
 /** Empty object when the address looks complete; otherwise one plain message per field. */
 export function checkUsAddress(a: UsAddressInput): UsAddressErrors {
   const errors: UsAddressErrors = {}
-  // A street address starts with the house number, then the street name: "123 W Wayne St".
+  // A street address starts with the house number, then the street name: "123 Main St".
   if (!/^\d+[A-Za-z]?(-\d+)?\s+\S.{1,}$/.test(a.line1.trim())) {
-    errors.line1 = 'Enter the house number and street, for example 123 W Wayne St.'
+    errors.line1 = 'Enter the house number and street, for example 123 Main St.'
   }
   if (!/^[A-Za-z][A-Za-z .'-]{1,}$/.test(a.city.trim())) errors.city = 'Enter the city.'
   if (!normalizeUsState(a.state)) errors.state = 'Choose the state.'
-  if (!/^\d{5}(-\d{4})?$/.test(a.postalCode.trim())) errors.postalCode = 'Enter a 5-digit ZIP code, for example 45805.'
+  if (!/^\d{5}(-\d{4})?$/.test(a.postalCode.trim())) errors.postalCode = 'Enter a 5-digit ZIP code, for example 12345.'
   return errors
 }

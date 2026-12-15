@@ -135,7 +135,7 @@ export function JoinForm({ commissionPercent, tierPercents, commissionDays, samp
                 </select>
               </div>
               <Input label="Full name for the package" value={shippingName} onChange={(e) => setShippingName(e.target.value)} required />
-              <Input label="Address" placeholder="123 W Wayne St" autoComplete="address-line1" value={line1} error={addressErrors.line1} onChange={(e) => setLine1(e.target.value)} required />
+              <Input label="Address" placeholder="123 Main St" autoComplete="address-line1" value={line1} error={addressErrors.line1} onChange={(e) => setLine1(e.target.value)} required />
               <Input label="Apartment, suite (optional)" autoComplete="address-line2" value={line2} onChange={(e) => setLine2(e.target.value)} />
               <div className="grid grid-cols-2 gap-3">
                 <Input label="City" autoComplete="address-level2" value={city} error={addressErrors.city} onChange={(e) => setCity(e.target.value)} required />
@@ -155,7 +155,7 @@ export function JoinForm({ commissionPercent, tierPercents, commissionDays, samp
                   {addressErrors.state && <p className="mt-1.5 text-sm text-error">{addressErrors.state}</p>}
                 </div>
               </div>
-              <Input label="ZIP code" inputMode="numeric" autoComplete="postal-code" placeholder="45805" value={postalCode} error={addressErrors.postalCode} onChange={(e) => setPostalCode(e.target.value)} required />
+              <Input label="ZIP code" inputMode="numeric" autoComplete="postal-code" placeholder="12345" value={postalCode} error={addressErrors.postalCode} onChange={(e) => setPostalCode(e.target.value)} required />
             </div>
           )}
         </div>
