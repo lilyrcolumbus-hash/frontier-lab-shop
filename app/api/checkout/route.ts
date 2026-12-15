@@ -10,6 +10,24 @@ import type { CartItem } from '@/types/product'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2024-06-20' })
 
+/**
+ * Stripe accepts only full https addresses (up to 2048 characters) for product pictures. Some
+ * products keep their pictures in the site itself ("/images/products/..."), and Stripe rejects
+ * those with "Not a valid URL", which blocked checkout. This turns them into full addresses on
+ * the shop's own domain, and leaves the picture out rather than block the sale if it still
+ * isn't valid.
+ */
+function stripeImage(src: string | undefined, origin: string): string[] {
+  if (!src) return []
+  try {
+    const url = new URL(src, origin)
+    const full = url.toString()
+    return url.protocol === 'https:' && full.length <= 2048 ? [full] : []
+  } catch {
+    return []
+  }
+}
+
 export async function POST(req: NextRequest) {
   // Checkout runs only when the Stripe key type matches the deployment (demo = TEST key, real
   // store = LIVE key), so a demo can never charge a real card (see lib/site-mode.ts).
@@ -70,7 +88,7 @@ export async function POST(req: NextRequest) {
             unit_amount: variant.price,
             product_data: {
               name: lang === 'es' ? variant.product.nameEs : variant.product.nameEn,
-              images: variant.product.images[0] ? [variant.product.images[0]] : [],
+              images: stripeImage(variant.product.images[0], origin),
               metadata: { productId: variant.productId, variantId: variant.id },
             },
           },
