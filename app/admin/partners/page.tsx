@@ -55,12 +55,24 @@ function PartnerDates({ p }: { p: AdminPartner }) {
   )
 }
 
+type Tab = 'applications' | 'active' | 'rejected'
+
+// Which columns each tab shows. Applications only need what helps decide; money columns are for active partners.
+const TAB_COLUMNS: Record<Tab, string[]> = {
+  applications: ['partner', 'rates', 'sample', 'status', 'actions'],
+  active: ['partner', 'code', 'rates', 'link', 'dashboard', 'sales', 'owed', 'sample', 'status', 'actions'],
+  rejected: ['partner', 'sample', 'status'],
+}
+
+const tabOf = (p: AdminPartner): Tab => (p.status === 'pending' ? 'applications' : p.status === 'rejected' ? 'rejected' : 'active')
+
 export default function AdminPartnersPage() {
   const { data: partners, error, reload, meta } = useAdminList<AdminPartner>('/api/admin/partners', 'partners')
   const [busyId, setBusyId] = useState<string | null>(null)
   const [message, setMessage] = useState('')
   const [copied, setCopied] = useState('')
   const sheetConfigured = meta.sheetConfigured === true
+  const [tab, setTab] = useState<Tab | null>(null)
   const [editing, setEditing] = useState<{ id: string; name: string; code: string; commissionPercent: string; payoutInfo: string; notes: string } | null>(null)
 
   function startEdit(p: AdminPartner) {
@@ -299,6 +311,19 @@ export default function AdminPartnersPage() {
     },
   ]
 
+  const counts: Record<Tab, number> = { applications: 0, active: 0, rejected: 0 }
+  for (const p of partners ?? []) counts[tabOf(p)] += 1
+  // Open on Applications while someone is waiting for a decision, otherwise on Active partners.
+  const currentTab: Tab = tab ?? (counts.applications > 0 ? 'applications' : 'active')
+  const rows = (partners ?? []).filter((p) => tabOf(p) === currentTab)
+  const tabColumns = columns.filter((c) => TAB_COLUMNS[currentTab].includes(c.key))
+  const samplesWaiting = (partners ?? []).filter((p) => tabOf(p) === 'active' && p.sample?.status === 'pending').length
+  const tabs: { key: Tab; label: string }[] = [
+    { key: 'applications', label: 'Applications' },
+    { key: 'active', label: 'Active partners' },
+    { key: 'rejected', label: 'Rejected' },
+  ]
+
   return (
     <div>
       <div className="flex items-center justify-between mb-2">
@@ -323,9 +348,32 @@ export default function AdminPartnersPage() {
         order subtotal (shipping and tax left out) when the order is placed.
       </p>
 
-      {partners && partners.some((p) => p.status === 'pending') && (
+      <div className="flex gap-1 border-b border-ds-border mb-4" role="tablist">
+        {tabs.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={currentTab === t.key}
+            onClick={() => { setTab(t.key); setEditing(null) }}
+            className={`px-4 py-2 text-sm -mb-px border-b-2 transition-colors ${
+              currentTab === t.key ? 'border-accent text-cream font-semibold' : 'border-transparent text-cream-muted hover:text-cream'
+            }`}
+          >
+            {t.label} ({counts[t.key]})
+          </button>
+        ))}
+      </div>
+
+      {currentTab === 'applications' && counts.applications > 0 && (
         <p className="text-sm font-semibold text-amber border border-amber/30 bg-amber/10 p-3 mb-3">
-          {partners.filter((p) => p.status === 'pending').length} application(s) waiting for your decision. Look at their profile link, then Approve or Reject. Applicants were told to expect an answer within 1 to 2 business days.
+          {counts.applications} application(s) waiting for your decision. Look at their profile link, then Approve or Reject. Applicants were told to expect an answer within 1 to 2 business days.
+        </p>
+      )}
+
+      {currentTab === 'active' && samplesWaiting > 0 && (
+        <p className="text-sm font-semibold text-amber border border-amber/30 bg-amber/10 p-3 mb-3">
+          {samplesWaiting} free sample request(s) waiting for your decision. See the Free sample column.
         </p>
       )}
 
@@ -371,7 +419,11 @@ export default function AdminPartnersPage() {
       {partners === null ? (
         <ListState error={error} onRetry={reload} />
       ) : (
-        <DataTable columns={columns} rows={partners} emptyLabel="No partners yet." />
+        <DataTable
+          columns={tabColumns}
+          rows={rows}
+          emptyLabel={currentTab === 'applications' ? 'No applications waiting.' : currentTab === 'active' ? 'No active partners yet.' : 'No rejected applications.'}
+        />
       )}
     </div>
   )
