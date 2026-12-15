@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { formatPrice } from '@/lib/utils'
 import { SITE_URL } from '@/lib/site-url'
 import { partnerLinks, payableCutoff, COMMISSION_HOLD_DAYS } from '@/lib/partners'
-import { LinkBuilder } from '@/components/partners/LinkBuilder'
+import { CopyLinkBox, LinkBuilder } from '@/components/partners/LinkBuilder'
 
 // Private page: the secret token in the address is the only credential, and nothing here may be
 // indexed. It shows this partner's own sales only — amounts and dates, never customer details.
@@ -62,7 +62,7 @@ export default async function PartnerDashboardPage({ params }: { params: { local
 
         <div>
           <h2 className="font-heading font-medium text-xl text-cream mb-2">Your link</h2>
-          <p className="break-all text-sm text-cream border border-ds-border bg-surface p-3">{links.home}</p>
+          <CopyLinkBox link={links.home} />
           <div className="mt-4">
             <LinkBuilder code={partner.code} siteUrl={SITE_URL} />
           </div>
