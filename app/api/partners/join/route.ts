@@ -3,7 +3,8 @@ import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { getCurrentStore } from '@/lib/current-store'
 import { IS_DEMO } from '@/lib/site-mode'
-import { DEFAULT_PARTNER_COMMISSION, generateAccessToken, generatePartnerCode, partnerCanReapplyFrom } from '@/lib/partners'
+import { DEFAULT_PARTNER_COMMISSION, generateAccessToken, generatePartnerCode, partnerCanReapplyFrom, toSheetPartner } from '@/lib/partners'
+import { syncPartnerToSheet } from '@/lib/partner-sheet'
 import { sendNewPartnerAlert, sendPartnerReceived } from '@/lib/partner-email'
 import { checkUsAddress, normalizeUsState } from '@/lib/us-address'
 
@@ -135,7 +136,8 @@ export async function POST(req: NextRequest) {
       })
     })
 
-    // Neither email may undo an application that was already saved.
+    // Neither the sheet nor the emails may undo an application that was already saved.
+    await syncPartnerToSheet(toSheetPartner(partner))
     await sendPartnerReceived({ to: email, name })
     if (store.supportEmail) await sendNewPartnerAlert({ to: store.supportEmail, name, email, profileUrl, sampleProduct: sampleVariant?.productName })
 

@@ -57,8 +57,9 @@ export const PATCH = withStoreAdmin<{ params: { id: string } }>(async (req, { st
     // Guards a double click: only a pending application can be decided, once.
     if (partner.status !== 'pending') return NextResponse.json({ error: `This application is already ${partner.status}.` }, { status: 409 })
     if (parsed.data.decision === 'reject') {
-      await prisma.partner.update({ where: { id: partner.id }, data: { status: 'rejected', active: false, decidedAt: new Date() } })
+      const rejected = await prisma.partner.update({ where: { id: partner.id }, data: { status: 'rejected', active: false, decidedAt: new Date() } })
       await prisma.partnerSample.updateMany({ where: { partnerId: partner.id, status: 'pending' }, data: { status: 'rejected', decidedAt: new Date() } })
+      await syncPartnerToSheet(toSheetPartner(rejected))
       await sendPartnerRejected({ to: partner.email, name: partner.name })
       return NextResponse.json({ status: 'rejected' })
     }
