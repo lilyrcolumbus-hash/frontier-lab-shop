@@ -58,7 +58,7 @@ export default async function PartnersPage({ params }: { params: { locale: strin
             Earn <span className="text-amber">{DEFAULT_PARTNER_COMMISSION}%</span> on every sale you bring
           </h1>
           <p className="mt-4 max-w-xl text-lg text-cream-muted leading-relaxed">
-            Love growing mushrooms and talking about it? Apply in two minutes and hear back within 1 to 2 business days. Sell more and your rate grows
+            Love mycology and talking about it? Apply in two minutes and hear back within 1 to 2 business days. Sell more and your rate grows
             to {topTier.percent}%.
           </p>
           <a href="#join" className="inline-block mt-7 bg-amber text-bg px-6 py-3 text-sm font-semibold tracking-wide hover:bg-amber-bright transition-colors">
