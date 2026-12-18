@@ -74,24 +74,22 @@ async function readColumnA(config: SheetConfig, tab: string): Promise<string[]> 
   return (data.values ?? []).map((row) => row[0] ?? '')
 }
 
-/** Updates the row whose column A equals `key`, or appends a new one. Row 1 is the header. */
+/**
+ * Updates the row whose column A equals `key`, or writes it into the first empty row after the data.
+ * Row 1 is the header. Writing into an existing empty row (instead of inserting one) keeps the
+ * date, % and $ formats already set on the sheet; an inserted row would copy the header's style.
+ */
 async function upsertRow(config: SheetConfig, tab: string, key: string, row: (string | number)[]) {
   const keys = await readColumnA(config, tab)
   const index = keys.findIndex((value, i) => i > 0 && value === key)
-  const query = 'valueInputOption=USER_ENTERED'
-  if (index === -1) {
-    await sheetsFetch(config, `/values/${encodeURIComponent(`${tab}!A:A`)}:append?${query}&insertDataOption=INSERT_ROWS`, {
-      method: 'POST',
-      body: JSON.stringify({ values: [row] }),
-    })
-  } else {
-    await sheetsFetch(config, `/values/${encodeURIComponent(`${tab}!A${index + 1}`)}?${query}`, {
-      method: 'PUT',
-      body: JSON.stringify({ values: [row] }),
-    })
-  }
+  const rowNumber = index === -1 ? Math.max(keys.length, 1) + 1 : index + 1
+  await sheetsFetch(config, `/values/${encodeURIComponent(`${tab}!A${rowNumber}`)}?valueInputOption=USER_ENTERED`, {
+    method: 'PUT',
+    body: JSON.stringify({ values: [row] }),
+  })
 }
 
+const capitalize = (text: string) => (text ? text.charAt(0).toUpperCase() + text.slice(1) : '')
 const dollars = (cents: number | null | undefined) => ((cents ?? 0) / 100).toFixed(2)
 const day = (date: Date | null | undefined) => (date ? date.toISOString().slice(0, 10) : '')
 
@@ -104,6 +102,8 @@ export interface SheetPartner {
   commissionPercent: number
   active: boolean
   createdAt: Date
+  /** 'pending' | 'approved' | 'rejected' — the application stage, shown as Pending / Approved / Rejected. */
+  status: string
 }
 
 export interface SheetSale {
@@ -120,6 +120,7 @@ export interface SheetSale {
 
 const partnerRow = (p: SheetPartner) => [
   p.code, p.name, p.email, p.referralLink, p.discountPercent, p.commissionPercent, p.active ? 'yes' : 'no', day(p.createdAt),
+  capitalize(p.status),
 ]
 const saleRow = (s: SheetSale) => [
   s.orderId, day(s.createdAt), s.partnerCode, dollars(s.subtotal), dollars(s.discount), dollars(s.commission),

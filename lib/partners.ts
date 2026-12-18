@@ -29,6 +29,7 @@ export function partnerLinks(code: string): { home: string; shop: string } {
 // --- Mapping DB rows to sheet rows (kept here so routes and the webhook share one definition) ---
 import type { Order, Partner } from '@prisma/client'
 import type { SheetPartner, SheetSale } from '@/lib/partner-sheet'
+import { syncSaleToSheet } from '@/lib/partner-sheet'
 
 export function toSheetPartner(partner: Partner): SheetPartner {
   return {
@@ -40,6 +41,7 @@ export function toSheetPartner(partner: Partner): SheetPartner {
     commissionPercent: partner.commissionPercent,
     active: partner.active,
     createdAt: partner.createdAt,
+    status: partner.status,
   }
 }
 
@@ -127,4 +129,18 @@ export const COMMISSION_HOLD_DAYS = 30
 
 export function payableCutoff(now: Date = new Date()): Date {
   return new Date(now.getTime() - COMMISSION_HOLD_DAYS * 24 * 60 * 60 * 1000)
+}
+
+/**
+ * Mirrors an order's new status (for example refunded or cancelled) to the partner sheet.
+ * Does nothing for orders without a partner. Never throws, so it cannot undo the change itself.
+ */
+export async function syncOrderStatusToSheet(order: Order): Promise<void> {
+  if (!order.partnerId) return
+  try {
+    const partner = await prisma.partner.findUnique({ where: { id: order.partnerId }, select: { code: true } })
+    if (partner) await syncSaleToSheet(toSheetSale(order, partner.code))
+  } catch (err) {
+    console.error('[partner-sheet] order status sync failed', order.id, err)
+  }
 }
