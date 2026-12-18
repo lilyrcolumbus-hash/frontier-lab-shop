@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { withStoreAdmin } from '@/lib/with-store-admin'
 import { recordOrderEvent } from '@/lib/order-events'
+import { syncOrderStatusToSheet } from '@/lib/partners'
 
 // Cancelling and refunding go through POST /resolve, which also moves the money and the stock.
 // Accepting them here would let an order be marked refunded without the customer being paid.
@@ -37,6 +38,7 @@ export const PATCH = withStoreAdmin<{ params: { id: string } }>(async (req, { st
 
   // Only log what actually changed — a save that changed nothing should not add noise.
   if (order.status !== existing.status) {
+    await syncOrderStatusToSheet(order)
     await recordOrderEvent({
       orderId: order.id,
       storeId: store.id,

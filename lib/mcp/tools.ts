@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { stripe } from '@/lib/stripe'
 import { moveInventory } from '@/lib/inventory'
 import { recordOrderEvent } from '@/lib/order-events'
+import { syncOrderStatusToSheet } from '@/lib/partners'
 import { syncAutomaticCollectionsForStore } from '@/lib/collection-rules'
 import { CategoryError, resolveProductCategory } from '@/lib/category-links'
 import { resolveRange, percentChange } from '@/lib/analytics-range'
@@ -408,6 +409,7 @@ export function registerTools(server: McpServer) {
       })
 
       if (order.status !== existing.status) {
+        await syncOrderStatusToSheet(order)
         await recordOrderEvent({
           orderId: order.id,
           storeId: admin.storeId,
@@ -454,6 +456,7 @@ export function registerTools(server: McpServer) {
       const ordered = items.reduce((sum, i) => sum + i.quantity, 0)
       const status = shipped >= ordered ? 'fulfilled' : order.status === 'fulfilled' ? 'paid' : order.status
       const updated = await prisma.order.update({ where: { id: orderId }, data: { status } })
+      if (updated.status !== order.status) await syncOrderStatusToSheet(updated)
 
       await recordOrderEvent({
         orderId,
@@ -495,6 +498,7 @@ export function registerTools(server: McpServer) {
 
       const status = action === 'refund' ? 'refunded' : 'cancelled'
       const updated = await prisma.order.update({ where: { id: orderId }, data: { status } })
+      await syncOrderStatusToSheet(updated)
       await moveInventory(order.items.map((i) => ({ variantId: i.variantId, quantity: i.quantity })), 1)
       await recordOrderEvent({
         orderId,
