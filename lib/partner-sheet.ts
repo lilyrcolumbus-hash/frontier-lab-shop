@@ -89,6 +89,7 @@ async function upsertRow(config: SheetConfig, tab: string, key: string, row: (st
   })
 }
 
+const capitalize = (text: string) => (text ? text.charAt(0).toUpperCase() + text.slice(1) : '')
 const dollars = (cents: number | null | undefined) => ((cents ?? 0) / 100).toFixed(2)
 const day = (date: Date | null | undefined) => (date ? date.toISOString().slice(0, 10) : '')
 
@@ -101,6 +102,8 @@ export interface SheetPartner {
   commissionPercent: number
   active: boolean
   createdAt: Date
+  /** 'pending' | 'approved' | 'rejected' — the application stage, shown as Pending / Approved / Rejected. */
+  status: string
 }
 
 export interface SheetSale {
@@ -117,6 +120,7 @@ export interface SheetSale {
 
 const partnerRow = (p: SheetPartner) => [
   p.code, p.name, p.email, p.referralLink, p.discountPercent, p.commissionPercent, p.active ? 'yes' : 'no', day(p.createdAt),
+  capitalize(p.status),
 ]
 const saleRow = (s: SheetSale) => [
   s.orderId, day(s.createdAt), s.partnerCode, dollars(s.subtotal), dollars(s.discount), dollars(s.commission),

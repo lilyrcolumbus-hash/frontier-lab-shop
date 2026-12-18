@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { withStoreAdmin } from '@/lib/with-store-admin'
 import { recordOrderEvent } from '@/lib/order-events'
+import { syncOrderStatusToSheet } from '@/lib/partners'
 
 const fulfilSchema = z.object({
   /** One entry per line being shipped now — the running total already shipped, not a delta. */
@@ -66,6 +67,7 @@ export const POST = withStoreAdmin<{ params: { id: string } }>(async (req, { sto
   // an unpaid order stays pending until Stripe says otherwise.
   const status = shipped >= ordered ? 'fulfilled' : order.status === 'fulfilled' ? 'paid' : order.status
   const updated = await prisma.order.update({ where: { id: order.id }, data: { status }, include: { items: true } })
+  if (updated.status !== order.status) await syncOrderStatusToSheet(updated)
 
   await recordOrderEvent({
     orderId: order.id,
