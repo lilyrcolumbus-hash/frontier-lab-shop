@@ -5,6 +5,7 @@ import { stripe } from '@/lib/stripe'
 import { moveInventory } from '@/lib/inventory'
 import { withStoreAdmin } from '@/lib/with-store-admin'
 import { recordOrderEvent } from '@/lib/order-events'
+import { syncOrderStatusToSheet } from '@/lib/partners'
 
 const resolveSchema = z.object({ action: z.enum(['cancel', 'refund']) })
 
@@ -52,6 +53,7 @@ export const POST = withStoreAdmin<{ params: { id: string } }>(async (req, { sto
 
   const status = parsed.data.action === 'refund' ? 'refunded' : 'cancelled'
   const updated = await prisma.order.update({ where: { id: order.id }, data: { status } })
+  await syncOrderStatusToSheet(updated)
 
   // Put the units back on the shelf now that the order is not going out.
   await moveInventory(
