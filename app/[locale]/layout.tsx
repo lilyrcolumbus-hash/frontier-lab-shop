@@ -8,6 +8,7 @@ import { notFound } from 'next/navigation'
 import { locales, type Locale } from '@/i18n'
 import { AuthProvider } from '@/components/providers/AuthProvider'
 import { ReferralCapture } from '@/components/providers/ReferralCapture'
+import { EmailPopup } from '@/components/marketing/EmailPopup'
 import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
 import { GlowCursor } from '@/components/ui/GlowCursor'
@@ -71,6 +72,7 @@ export default async function LocaleLayout({
     <NextIntlClientProvider locale={locale} messages={messages}>
       <StoreTheme />
       <ReferralCapture />
+      <EmailPopup />
       <AuthProvider>
         <SmoothScroll>
           <GlowCursor />

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { stripe } from '@/lib/stripe'
 import { withStoreAdmin } from '@/lib/with-store-admin'
+import { PERSONAL_CODE_METADATA_KEY } from '@/lib/personal-codes'
 
 // Discounts live entirely in Stripe (no local model) — checkout already honors promotion codes
 // via `allow_promotion_codes: true`, and Stripe is the only system that actually redeems them,
@@ -26,7 +27,9 @@ const createDiscountSchema = z
 export const GET = withStoreAdmin(async () => {
   const promotionCodes = await stripe.promotionCodes.list({ limit: 100, expand: ['data.coupon'] })
 
-  const discounts = promotionCodes.data.map((pc) => {
+  // Personal one-time codes (WELCOME-…, REVIEW-…) are made automatically, one per person;
+  // listing them here would bury the store's own codes.
+  const discounts = promotionCodes.data.filter((pc) => !pc.metadata?.[PERSONAL_CODE_METADATA_KEY]).map((pc) => {
     const coupon = pc.coupon
     return {
       id: pc.id,
