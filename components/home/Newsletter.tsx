@@ -5,12 +5,14 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useLocale, useTranslations } from 'next-intl'
 import { ScrollReveal } from '@/components/ui/ScrollReveal'
 import { Button } from '@/components/ui/Button'
+import { rememberEmailSignup } from '@/components/marketing/EmailPopup'
 
 export function Newsletter() {
   const t = useTranslations('home.newsletter')
   const locale = useLocale()
   const [email, setEmail] = useState('')
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
+  const [code, setCode] = useState<string | null>(null)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -23,6 +25,9 @@ export function Newsletter() {
         body: JSON.stringify({ email, locale }),
       })
       if (!res.ok) throw new Error('Subscribe failed')
+      const data = await res.json().catch(() => null)
+      setCode(data?.code ?? null)
+      rememberEmailSignup()
       setStatus('success')
     } catch {
       setStatus('error')
@@ -55,6 +60,12 @@ export function Newsletter() {
             >
               <p className="text-amber font-heading font-medium text-xl">✓ {t('success')}</p>
               <p className="text-cream-muted text-sm mt-2 font-mono">Welcome to the forest network.</p>
+              {code && (
+                <p className="text-cream-muted text-sm mt-4">
+                  {locale === 'es' ? '10% en tu primer pedido, una sola vez:' : '10% off your first order, one time:'}{' '}
+                  <span className="font-mono font-bold text-amber tracking-widest">{code}</span>
+                </p>
+              )}
             </motion.div>
           ) : (
             <motion.form
