@@ -3,12 +3,13 @@ import { IS_DEMO, SHOW_TOP_NOTICE, DEMO_BANNER_HEIGHT } from '@/lib/site-mode'
 import type { Metadata } from 'next'
 import { StoreTheme } from '@/components/StoreTheme'
 import { NextIntlClientProvider } from 'next-intl'
-import { getMessages, setRequestLocale } from 'next-intl/server'
+import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import { locales, type Locale } from '@/i18n'
 import { AuthProvider } from '@/components/providers/AuthProvider'
 import { ReferralCapture } from '@/components/providers/ReferralCapture'
 import { EmailPopup } from '@/components/marketing/EmailPopup'
+import { PromoBar } from '@/components/marketing/PromoBar'
 import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
 import { GlowCursor } from '@/components/ui/GlowCursor'
@@ -47,6 +48,10 @@ export default async function LocaleLayout({
   setRequestLocale(locale)
   const messages = await getMessages()
   const testPayments = isStripeTestMode()
+  // The fixed 10% bar: on unless admin > Content sets promoBar.show to "off". Not shown above the
+  // demo / store-closed notice, which already takes the top line.
+  const tPromo = await getTranslations('promoBar')
+  const promoBarOn = !SHOW_TOP_NOTICE && tPromo('show').trim().toLowerCase() !== 'off'
   const es = locale === 'es'
   // The shop menu comes from the categories managed in /admin/categories.
   const shopMenu = shopMenuFrom(await getShopCategoryTree(), es ? 'es' : 'en')
@@ -92,7 +97,8 @@ export default async function LocaleLayout({
                 </span>
               </div>
             )}
-            <Header shopMenu={shopMenu} />
+            {promoBarOn && <PromoBar text={tPromo('text')} cta={tPromo('cta')} />}
+            <Header shopMenu={shopMenu} promoBar={promoBarOn} />
             <main className="flex-1">{children}</main>
             <Footer shopMenu={shopMenu} />
           </div>

@@ -54,12 +54,16 @@ async function ensureCoupon(kind: PersonalCodeKind): Promise<string> {
 /**
  * Returns the person's code, creating it in Stripe the first time.
  * `used` is true when the code was already redeemed (Stripe then shows it as inactive).
+ * `created` is true only on the call that made the code, so the email with it goes out once.
  */
-export async function ensurePersonalCode(kind: PersonalCodeKind, email: string): Promise<{ code: string; used: boolean }> {
+export async function ensurePersonalCode(
+  kind: PersonalCodeKind,
+  email: string
+): Promise<{ code: string; used: boolean; created: boolean }> {
   const code = personalCodeFor(kind, email)
   const existing = await stripe.promotionCodes.list({ code, limit: 1 })
   const found = existing.data[0]
-  if (found) return { code, used: !found.active }
+  if (found) return { code, used: !found.active, created: false }
 
   const coupon = await ensureCoupon(kind)
   await stripe.promotionCodes.create({
@@ -68,7 +72,20 @@ export async function ensurePersonalCode(kind: PersonalCodeKind, email: string):
     max_redemptions: 1,
     metadata: { [PERSONAL_CODE_METADATA_KEY]: kind },
   })
-  return { code, used: false }
+  return { code, used: false, created: true }
+}
+
+/** When each personal code of this kind was made in Stripe, by code (newest 1,000 at most). */
+export async function personalCodeDates(kind: PersonalCodeKind): Promise<Map<string, Date>> {
+  const dates = new Map<string, Date>()
+  const prefix = `${KINDS[kind].prefix}-`
+  for await (const pc of stripe.promotionCodes.list({ limit: 100 })) {
+    if (pc.code.startsWith(prefix) && pc.metadata?.[PERSONAL_CODE_METADATA_KEY] === kind) {
+      dates.set(pc.code, new Date(pc.created * 1000))
+    }
+    if (dates.size >= 1000) break
+  }
+  return dates
 }
 
 /** True when this email already has a paid order in the store (so it is not a first order). */

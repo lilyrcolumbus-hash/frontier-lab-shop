@@ -11,6 +11,14 @@ export const EMAIL_POPUP_STORAGE_KEY = 'fl-email-popup'
 const SHOW_AFTER_MS = 15_000
 const HIDE_AFTER_CLOSE_MS = 30 * 24 * 60 * 60 * 1000
 
+/** Event that opens the pop-up on demand (the top bar sends it), even after it was closed. */
+export const OPEN_EMAIL_POPUP_EVENT = 'fl:open-email-popup'
+
+/** Cart and checkout pages: no pop-up and no top bar there, so nothing gets in the way of buying. */
+export function isPurchasePath(pathname: string): boolean {
+  return /\/(cart|checkout)(\/|$)/.test(pathname)
+}
+
 /** Called by any sign-up form, so a visitor who joined elsewhere never sees the pop-up. */
 export function rememberEmailSignup() {
   try {
@@ -78,7 +86,7 @@ export function EmailPopup() {
   const [copied, setCopied] = useState(false)
 
   // Never in the middle of buying.
-  const blocked = /\/(cart|checkout)(\/|$)/.test(pathname)
+  const blocked = isPurchasePath(pathname)
 
   useEffect(() => {
     if (blocked || !shouldShow()) return
@@ -87,6 +95,17 @@ export function EmailPopup() {
     }, SHOW_AFTER_MS)
     return () => window.clearTimeout(timer)
   }, [blocked])
+
+  // The top bar can open the pop-up at any time, also for a visitor who closed it before.
+  useEffect(() => {
+    const openNow = () => {
+      setStatus('idle')
+      setCode(null)
+      setOpen(true)
+    }
+    window.addEventListener(OPEN_EMAIL_POPUP_EVENT, openNow)
+    return () => window.removeEventListener(OPEN_EMAIL_POPUP_EVENT, openNow)
+  }, [])
 
   const close = useCallback(() => {
     setOpen(false)

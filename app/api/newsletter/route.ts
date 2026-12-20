@@ -20,11 +20,8 @@ export async function POST(req: NextRequest) {
 
   const { email, locale } = parsed.data
   let storeId: string
-  let isNew: boolean
   try {
     storeId = await getCurrentStoreId()
-    const existing = await prisma.newsletterSubscriber.findUnique({ where: { email }, select: { id: true } })
-    isNew = !existing
     await prisma.newsletterSubscriber.upsert({
       where: { email },
       update: {},
@@ -43,8 +40,9 @@ export async function POST(req: NextRequest) {
     }
     const { code, used } = await ensurePersonalCode('welcome', email)
     if (used) return NextResponse.json({ ok: true, code: null, alreadyCustomer: true })
-    // Only the first sign-up sends the email, so the form cannot be used to flood someone's inbox.
-    if (isNew) await sendWelcomeCode({ to: email, code, locale })
+    // Store rule: whenever the site shows a code, the same code is also emailed, for any email,
+    // also one that joined earlier from the home page box or that is typed again.
+    await sendWelcomeCode({ to: email, code, locale })
     return NextResponse.json({ ok: true, code })
   } catch (err) {
     console.error('Failed to create the welcome code', err)

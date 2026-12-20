@@ -644,5 +644,10 @@
         }
       }
     }
+  },
+  "promoBar": {
+    "show": "on",
+    "text": "10% off your first order",
+    "cta": "Get your code"
   }
 }

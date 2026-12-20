@@ -644,5 +644,10 @@
         }
       }
     }
+  },
+  "promoBar": {
+    "show": "on",
+    "text": "10% de descuento en tu primer pedido",
+    "cta": "Obtén tu código"
   }
 }
