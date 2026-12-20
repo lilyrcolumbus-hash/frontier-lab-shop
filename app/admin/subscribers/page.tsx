@@ -10,6 +10,8 @@ interface Subscriber {
   email: string
   locale: string
   createdAt: string
+  welcomeCode: string | null
+  welcomeCodeAt: string | null
 }
 
 export default function AdminSubscribersPage() {
@@ -31,9 +33,21 @@ export default function AdminSubscribersPage() {
     },
     {
       key: 'joined',
-      header: 'Joined',
-      align: 'right',
+      header: 'Joined list',
       render: (s) => <span className="text-cream-muted">{new Date(s.createdAt).toLocaleDateString()}</span>,
+    },
+    {
+      key: 'code',
+      header: '10% code',
+      align: 'right',
+      render: (s) =>
+        s.welcomeCode && s.welcomeCodeAt ? (
+          <span className="text-cream-muted">
+            <span className="font-mono text-cream">{s.welcomeCode}</span> · {new Date(s.welcomeCodeAt).toLocaleDateString()}
+          </span>
+        ) : (
+          <span className="text-cream-muted/50">—</span>
+        ),
     },
   ]
 
@@ -44,8 +58,9 @@ export default function AdminSubscribersPage() {
         {subscribers && <span className="text-sm text-cream-muted">{subscribers.length} total</span>}
       </div>
       <p className="text-sm text-cream-muted mb-6">
-        Emails from the website pop-up and the home page &quot;Join The Community&quot; box. New emails get a
-        one-time WELCOME code for 10% off their first order.
+        Emails from the website pop-up and the home page &quot;Join The Community&quot; box. &quot;Joined list&quot; is the
+        day the email was first saved. &quot;10% code&quot; is the person&apos;s one-time WELCOME code and the day it was first made
+        and emailed. Emails that have already ordered get no code.
       </p>
 
       <div className="mb-4">
