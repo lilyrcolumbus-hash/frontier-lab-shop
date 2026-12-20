@@ -29,15 +29,44 @@ export default async function PartnerDashboardPage({ params }: { params: { local
   const ready = valid.filter((o) => !o.commissionPaid && o.createdAt <= cutoff).reduce((sum, o) => sum + (o.commissionAmount ?? 0), 0)
   const maturing = earned - paid - ready
   const links = partnerLinks(partner.code)
-  const saleStatus = (o: { status: string; commissionPaid: boolean; createdAt: Date }, closed: boolean) =>
+  const DAY = 24 * 60 * 60 * 1000
+  const fmtDate = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' })
+  type Row = { status: string; commissionPaid: boolean; createdAt: Date }
+  const saleStatus = (o: Row, closed: boolean) =>
     closed ? o.status.charAt(0).toUpperCase() + o.status.slice(1) : o.commissionPaid ? 'Paid' : o.createdAt <= cutoff ? 'Ready' : 'Maturing'
+  const payableOn = (o: Row) => new Date(o.createdAt.getTime() + COMMISSION_HOLD_DAYS * DAY)
 
-  const stat = (label: string, value: string) => (
-    <div className="border border-ds-border bg-surface p-4">
-      <p className="text-xs uppercase tracking-widest text-cream-muted">{label}</p>
+  // Soft status colors that sit on the shop's paper/gold palette: gold for waiting, moss green for
+  // ready, plain grey for paid, brick only for closed orders.
+  const chipClass: Record<string, string> = {
+    Maturing: 'bg-accent-dim text-accent border-accent/30',
+    Ready: 'bg-success/10 text-success border-success/30',
+    Paid: 'bg-cream/5 text-cream-muted border-ds-border',
+  }
+  const chip = (label: string) => (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium uppercase tracking-widest ${
+        chipClass[label] ?? 'bg-error/10 text-error border-error/30'
+      }`}
+    >
+      <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />
+      {label === 'Ready' ? 'Ready to pay' : label}
+    </span>
+  )
+
+  const tile = (label: string, value: string, note: string, tone: string) => (
+    <div className={`border border-ds-border bg-surface p-4 border-l-4 ${tone}`}>
+      <p className="text-[11px] uppercase tracking-widest text-cream-muted">{label}</p>
       <p className="mt-1 font-heading text-2xl text-cream">{value}</p>
+      <p className="mt-1 text-xs text-cream-muted">{note}</p>
     </div>
   )
+
+  const steps = [
+    { n: '1', title: 'Maturing', text: `We wait ${COMMISSION_HOLD_DAYS} days, our return window.`, dot: 'bg-accent' },
+    { n: '2', title: 'Ready to pay', text: 'The commission is yours.', dot: 'bg-success' },
+    { n: '3', title: 'Paid', text: 'We pay once a month by PayPal.', dot: 'bg-cream-muted' },
+  ]
 
   return (
     <div className="pt-20 min-h-screen">
@@ -50,16 +79,38 @@ export default async function PartnerDashboardPage({ params }: { params: { local
           </p>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {stat('Sales', String(valid.length))}
-          {stat('Earned', formatPrice(earned))}
-          {stat('Paid', formatPrice(paid))}
-          {stat('Ready to pay', formatPrice(ready))}
+        {/* The number partners care about most comes first and biggest. */}
+        <div className="border border-ds-border bg-surface p-5 sm:p-6 border-t-4 border-t-success">
+          <p className="text-[11px] uppercase tracking-widest text-cream-muted">Ready to pay</p>
+          <p className="mt-1 font-heading text-4xl sm:text-5xl tracking-tight text-cream">{formatPrice(ready)}</p>
+          <p className="mt-2 text-sm text-cream-muted">
+            {ready > 0 ? 'This goes out with our next monthly PayPal payment.' : 'Nothing is ready yet. Sales become ready to pay after the return window.'}
+          </p>
         </div>
-        <p className="text-xs text-cream-muted -mt-6">
-          {maturing > 0 ? `${formatPrice(maturing)} is still maturing. ` : ''}A commission becomes payable {COMMISSION_HOLD_DAYS} days after the order
-          (our return window). We pay once a month by PayPal.
-        </p>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 -mt-6">
+          {tile('Maturing', formatPrice(maturing), `Waiting ${COMMISSION_HOLD_DAYS} days`, 'border-l-accent')}
+          {tile('Paid', formatPrice(paid), 'Already sent to you', 'border-l-cream-muted')}
+          {tile('Earned', formatPrice(earned), 'All time', 'border-l-ds-border')}
+          {tile('Sales', String(valid.length), 'Through your link', 'border-l-ds-border')}
+        </div>
+
+        <div>
+          <h2 className="font-heading font-medium text-xl text-cream mb-3">How you get paid</h2>
+          <ol className="grid gap-3 sm:grid-cols-3">
+            {steps.map((st) => (
+              <li key={st.n} className="flex gap-3 border border-ds-border bg-surface p-4">
+                <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${st.dot}`} aria-hidden />
+                <div>
+                  <p className="text-sm font-medium text-cream">
+                    {st.n}. {st.title}
+                  </p>
+                  <p className="mt-0.5 text-xs text-cream-muted">{st.text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
 
         <div>
           <h2 className="font-heading font-medium text-xl text-cream mb-2">Your link</h2>
@@ -80,8 +131,8 @@ export default async function PartnerDashboardPage({ params }: { params: { local
                   return (
                     <li key={o.id} className="border border-ds-border bg-surface p-4">
                       <div className="flex items-baseline justify-between gap-3">
-                        <span className="text-sm text-cream">{o.createdAt.toISOString().slice(0, 10)}</span>
-                        <span className="text-xs uppercase tracking-widest text-cream-muted">{saleStatus(o, closed)}</span>
+                        <span className="text-sm text-cream">{fmtDate(o.createdAt)}</span>
+                        {chip(saleStatus(o, closed))}
                       </div>
                       <p className="mt-1 text-xs text-cream-muted">
                         Order <span className="font-mono">{o.id.slice(-8)}</span>
@@ -96,6 +147,9 @@ export default async function PartnerDashboardPage({ params }: { params: { local
                           <dd className="mt-0.5 text-cream">{closed ? '—' : formatPrice(o.commissionAmount ?? 0)}</dd>
                         </div>
                       </dl>
+                      {saleStatus(o, closed) === 'Maturing' && (
+                        <p className="mt-3 border-t border-ds-border pt-2 text-xs text-accent">Ready to pay on {fmtDate(payableOn(o))}</p>
+                      )}
                     </li>
                   )
                 })}
@@ -117,11 +171,16 @@ export default async function PartnerDashboardPage({ params }: { params: { local
                     const closed = ['cancelled', 'refunded'].includes(o.status)
                     return (
                       <tr key={o.id} className="border-b border-ds-border text-cream-muted">
-                        <td className="py-2 pr-4 whitespace-nowrap">{o.createdAt.toISOString().slice(0, 10)}</td>
-                        <td className="py-2 pr-4 font-mono">{o.id.slice(-8)}</td>
-                        <td className="py-2 pr-4">{formatPrice(o.subtotal)}</td>
-                        <td className="py-2 pr-4 text-cream">{closed ? '—' : formatPrice(o.commissionAmount ?? 0)}</td>
-                        <td className="py-2">{saleStatus(o, closed)}</td>
+                        <td className="py-3 pr-4 whitespace-nowrap">{fmtDate(o.createdAt)}</td>
+                        <td className="py-3 pr-4 font-mono">{o.id.slice(-8)}</td>
+                        <td className="py-3 pr-4">{formatPrice(o.subtotal)}</td>
+                        <td className="py-3 pr-4 text-cream">{closed ? '—' : formatPrice(o.commissionAmount ?? 0)}</td>
+                        <td className="py-3">
+                          {chip(saleStatus(o, closed))}
+                          {saleStatus(o, closed) === 'Maturing' && (
+                            <p className="mt-1 text-xs text-accent whitespace-nowrap">On {fmtDate(payableOn(o))}</p>
+                          )}
+                        </td>
                       </tr>
                     )
                   })}
