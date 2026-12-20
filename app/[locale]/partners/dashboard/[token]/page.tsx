@@ -29,6 +29,8 @@ export default async function PartnerDashboardPage({ params }: { params: { local
   const ready = valid.filter((o) => !o.commissionPaid && o.createdAt <= cutoff).reduce((sum, o) => sum + (o.commissionAmount ?? 0), 0)
   const maturing = earned - paid - ready
   const links = partnerLinks(partner.code)
+  const saleStatus = (o: { status: string; commissionPaid: boolean; createdAt: Date }, closed: boolean) =>
+    closed ? o.status.charAt(0).toUpperCase() + o.status.slice(1) : o.commissionPaid ? 'Paid' : o.createdAt <= cutoff ? 'Ready' : 'Maturing'
 
   const stat = (label: string, value: string) => (
     <div className="border border-ds-border bg-surface p-4">
@@ -70,27 +72,62 @@ export default async function PartnerDashboardPage({ params }: { params: { local
           {orders.length === 0 ? (
             <p className="text-sm text-cream-muted">No sales yet. Share your link to get started.</p>
           ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-xs uppercase tracking-widest text-cream-muted border-b border-ds-border">
-                  <th className="py-2">Date</th><th>Order</th><th>Subtotal</th><th>Commission</th><th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
+            <>
+              {/* Phones: one small card per sale, so nothing is squeezed. */}
+              <ul className="sm:hidden space-y-3">
                 {orders.map((o) => {
                   const closed = ['cancelled', 'refunded'].includes(o.status)
                   return (
-                    <tr key={o.id} className="border-b border-ds-border text-cream-muted">
-                      <td className="py-2">{o.createdAt.toISOString().slice(0, 10)}</td>
-                      <td className="font-mono">{o.id.slice(-8)}</td>
-                      <td>{formatPrice(o.subtotal)}</td>
-                      <td className="text-cream">{closed ? '—' : formatPrice(o.commissionAmount ?? 0)}</td>
-                      <td>{closed ? o.status : o.commissionPaid ? 'Paid' : o.createdAt <= cutoff ? 'Ready' : 'Maturing'}</td>
-                    </tr>
+                    <li key={o.id} className="border border-ds-border bg-surface p-4">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="text-sm text-cream">{o.createdAt.toISOString().slice(0, 10)}</span>
+                        <span className="text-xs uppercase tracking-widest text-cream-muted">{saleStatus(o, closed)}</span>
+                      </div>
+                      <p className="mt-1 text-xs text-cream-muted">
+                        Order <span className="font-mono">{o.id.slice(-8)}</span>
+                      </p>
+                      <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
+                        <div>
+                          <dt className="text-xs uppercase tracking-widest text-cream-muted">Subtotal</dt>
+                          <dd className="mt-0.5 text-cream-muted">{formatPrice(o.subtotal)}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs uppercase tracking-widest text-cream-muted">Commission</dt>
+                          <dd className="mt-0.5 text-cream">{closed ? '—' : formatPrice(o.commissionAmount ?? 0)}</dd>
+                        </div>
+                      </dl>
+                    </li>
                   )
                 })}
-              </tbody>
-            </table>
+              </ul>
+
+              {/* Tablets and computers: the table. */}
+              <table className="hidden sm:table w-full text-sm">
+                <thead>
+                  <tr className="text-left text-xs uppercase tracking-widest text-cream-muted border-b border-ds-border">
+                    <th className="py-2 pr-4 font-normal">Date</th>
+                    <th className="py-2 pr-4 font-normal">Order</th>
+                    <th className="py-2 pr-4 font-normal">Subtotal</th>
+                    <th className="py-2 pr-4 font-normal">Commission</th>
+                    <th className="py-2 font-normal">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {orders.map((o) => {
+                    const closed = ['cancelled', 'refunded'].includes(o.status)
+                    return (
+                      <tr key={o.id} className="border-b border-ds-border text-cream-muted">
+                        <td className="py-2 pr-4 whitespace-nowrap">{o.createdAt.toISOString().slice(0, 10)}</td>
+                        <td className="py-2 pr-4 font-mono">{o.id.slice(-8)}</td>
+                        <td className="py-2 pr-4">{formatPrice(o.subtotal)}</td>
+                        <td className="py-2 pr-4 text-cream">{closed ? '—' : formatPrice(o.commissionAmount ?? 0)}</td>
+                        <td className="py-2">{saleStatus(o, closed)}</td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </>
           )}
         </div>
       </div>
