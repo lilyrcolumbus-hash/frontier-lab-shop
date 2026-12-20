@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Logo } from '@/components/ui/Logo'
 import { LanguageSwitcher } from './LanguageSwitcher'
@@ -11,6 +12,8 @@ import { CartDrawer } from '@/components/shop/CartDrawer'
 import { useCartStore } from '@/lib/cart-store'
 import { SHOW_TOP_NOTICE, DEMO_BANNER_HEIGHT } from '@/lib/site-mode'
 import { cn } from '@/lib/utils'
+import { PROMO_BAR_HEIGHT } from '@/components/marketing/PromoBar'
+import { isPurchasePath } from '@/components/marketing/EmailPopup'
 
 interface DropdownItem {
   label: string
@@ -89,7 +92,7 @@ function NavDropdown({ label, items, footer, scrolled = false }: NavDropdownProp
   )
 }
 
-export function Header({ shopMenu }: { shopMenu: ShopMenuItem[] }) {
+export function Header({ shopMenu, promoBar = false }: { shopMenu: ShopMenuItem[]; promoBar?: boolean }) {
   const t = useTranslations()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
@@ -114,6 +117,10 @@ export function Header({ shopMenu }: { shopMenu: ShopMenuItem[] }) {
     window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
+
+  // The fixed 10% bar (when it is on) stays at the top, so the header always sits just below it.
+  const pathname = usePathname() ?? ''
+  const promoOffset = promoBar && !isPurchasePath(pathname) ? PROMO_BAR_HEIGHT : 0
 
   const shopItems: DropdownItem[] = shopMenu.map((c) => ({ label: c.label, href: c.href, description: c.description || undefined }))
 
@@ -140,7 +147,7 @@ export function Header({ shopMenu }: { shopMenu: ShopMenuItem[] }) {
   return (
     <>
       <header
-        style={{ top: bannerOffset }}
+        style={{ top: SHOW_TOP_NOTICE ? bannerOffset : promoOffset }}
         className={cn(
           'fixed inset-x-0 z-30 transition-[background-color,border-color,box-shadow] duration-500',
           scrolled
