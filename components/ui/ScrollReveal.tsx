@@ -1,7 +1,5 @@
 'use client'
 
-import { useRef } from 'react'
-import { motion, useInView } from 'framer-motion'
 import { cn } from '@/lib/utils'
 
 interface ScrollRevealProps {
@@ -13,35 +11,16 @@ interface ScrollRevealProps {
   margin?: string
 }
 
-const dirMap = {
-  up:    { y: 48, x: 0 },
-  down:  { y: -30, x: 0 },
-  left:  { y: 0, x: 40 },
-  right: { y: 0, x: -40 },
-  none:  { y: 0, x: 0 },
-}
-
-export function ScrollReveal({
-  children,
-  delay = 0,
-  direction = 'up',
-  className,
-  once = true,
-  margin = '-8% 0px',
-}: ScrollRevealProps) {
-  const ref = useRef<HTMLDivElement>(null)
-  const isInView = useInView(ref, { once, margin: margin as Parameters<typeof useInView>[1] extends { margin?: infer M } ? M : never })
-
+/**
+ * A block that rises into place WITH the scroll (Apple-style, scroll-linked: see
+ * RevealOnScroll, data-scroll="rise"). Scroll back and it goes back. The old props stay so
+ * existing callers keep working; the motion now follows the scroll instead of a timer.
+ */
+export function ScrollReveal({ children, className }: ScrollRevealProps) {
   return (
-    <motion.div
-      ref={ref}
-      initial={{ opacity: 0, scale: 0.97, ...dirMap[direction] }}
-      animate={isInView ? { opacity: 1, x: 0, y: 0, scale: 1 } : {}}
-      transition={{ duration: 1, delay, ease: [0.16, 1, 0.3, 1] }}
-      className={cn(className)}
-    >
+    <div data-scroll="rise" className={cn(className)}>
       {children}
-    </motion.div>
+    </div>
   )
 }
 
