@@ -1,8 +1,6 @@
 'use client'
 
 import Link from 'next/link'
-import { useRef } from 'react'
-import { motion, useInView } from 'framer-motion'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/Badge'
 import { ScrollReveal } from '@/components/ui/ScrollReveal'
@@ -26,11 +24,9 @@ const difficultyMap: Record<string, 'success' | 'warning' | 'error'> = {
 export function SpeciesSpotlight() {
   const t = useTranslations('home.spotlight')
   const tc = useTranslations('common')
-  const sectionRef = useRef<HTMLElement>(null)
-  const isInView = useInView(sectionRef, { once: true, margin: '-10% 0px' })
 
   return (
-    <section ref={sectionRef} className="py-28 bg-bg relative overflow-hidden">
+    <section className="py-28 bg-bg relative overflow-hidden">
       {/* Background ambient */}
       <div className="absolute inset-0 mycelium-bg pointer-events-none" />
 
@@ -55,13 +51,8 @@ export function SpeciesSpotlight() {
 
         {/* Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {SEED_SPECIES.map((species, i) => (
-            <motion.div
-              key={`${species.slug}-${species.scientificName}`}
-              initial={{ opacity: 0, y: 40, scale: 0.95 }}
-              animate={isInView ? { opacity: 1, y: 0, scale: 1 } : {}}
-              transition={{ duration: 0.6, delay: i * 0.1, ease: [0.16, 1, 0.3, 1] }}
-            >
+          {SEED_SPECIES.map((species) => (
+            <div key={`${species.slug}-${species.scientificName}`} data-scroll="rise">
               <Link href={`/encyclopedia/${species.slug}`} className="group block h-full">
                 <div className="relative overflow-hidden rounded-none border border-ds-border bg-surface h-full transition-all duration-500 hover:border-accent/30 hover:-translate-y-1">
                   {/* Image */}
@@ -113,7 +104,7 @@ export function SpeciesSpotlight() {
                   <div className="absolute bottom-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-accent/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                 </div>
               </Link>
-            </motion.div>
+            </div>
           ))}
         </div>
 

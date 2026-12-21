@@ -49,26 +49,19 @@ interface StaggerGridProps {
   children: React.ReactNode[]
   className?: string
   itemClassName?: string
+  /** Kept for existing callers; the items now move with the scroll instead (see RevealOnScroll). */
   staggerDelay?: number
   baseDelay?: number
 }
 
-export function StaggerGrid({ children, className, itemClassName, staggerDelay = 0.08, baseDelay = 0 }: StaggerGridProps) {
-  const ref = useRef<HTMLDivElement>(null)
-  const isInView = useInView(ref, { once: true, margin: '-5% 0px' })
-
+/** A grid whose items rise into place with the scroll, Apple-style (data-scroll="rise"). */
+export function StaggerGrid({ children, className, itemClassName }: StaggerGridProps) {
   return (
-    <div ref={ref} className={cn(className)}>
+    <div className={cn(className)}>
       {children.map((child, i) => (
-        <motion.div
-          key={i}
-          initial={{ opacity: 0, y: 35, scale: 0.96 }}
-          animate={isInView ? { opacity: 1, y: 0, scale: 1 } : {}}
-          transition={{ duration: 0.6, delay: baseDelay + i * staggerDelay, ease: [0.16, 1, 0.3, 1] }}
-          className={cn(itemClassName)}
-        >
+        <div key={i} data-scroll="rise" className={cn(itemClassName)}>
           {child}
-        </motion.div>
+        </div>
       ))}
     </div>
   )

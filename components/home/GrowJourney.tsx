@@ -1,7 +1,5 @@
 'use client'
 
-import { useRef } from 'react'
-import { motion, useInView } from 'framer-motion'
 import { useTranslations } from 'next-intl'
 import { ScrollReveal } from '@/components/ui/ScrollReveal'
 import { ScrollText } from '@/components/ui/ScrollText'
@@ -9,8 +7,6 @@ import { ScrollText } from '@/components/ui/ScrollText'
 const STEP_IDS = ['1', '2', '3', '4'] as const
 
 export function GrowJourney() {
-  const ref = useRef<HTMLDivElement>(null)
-  const isInView = useInView(ref, { once: true, margin: '-8% 0px' })
   const t = useTranslations('home.journey')
   const steps = STEP_IDS.map((id) => ({
     step: `0${id}`,
@@ -42,13 +38,11 @@ export function GrowJourney() {
           </p>
         </ScrollReveal>
 
-        <div ref={ref} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5">
           {steps.map((step, i) => (
-            <motion.div
+            <div
               key={step.step}
-              initial={{ opacity: 0, y: 50 }}
-              animate={isInView ? { opacity: 1, y: 0 } : {}}
-              transition={{ duration: 0.75, delay: i * 0.14, ease: [0.16, 1, 0.3, 1] }}
+              data-scroll="rise"
               className="group relative"
             >
               {/* Connector dot + line between steps (desktop) */}
@@ -96,7 +90,7 @@ export function GrowJourney() {
                 {/* Bottom amber glow on hover */}
                 <div className="absolute bottom-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-amber/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
       </div>

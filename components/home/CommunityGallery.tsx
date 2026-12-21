@@ -1,8 +1,6 @@
 'use client'
 
 import Link from 'next/link'
-import { useRef } from 'react'
-import { motion, useInView } from 'framer-motion'
 import { useTranslations } from 'next-intl'
 import { ScrollReveal } from '@/components/ui/ScrollReveal'
 import { ScrollText } from '@/components/ui/ScrollText'
@@ -24,8 +22,6 @@ const GALLERY_ITEMS = [
 
 export function CommunityGallery() {
   const t = useTranslations('home.community')
-  const gridRef = useRef<HTMLDivElement>(null)
-  const isInView = useInView(gridRef, { once: true, margin: '-10% 0px' })
 
   return (
     <section className="py-28 bg-bg relative overflow-hidden">
@@ -46,13 +42,11 @@ export function CommunityGallery() {
         </ScrollReveal>
 
         {/* Masonry grid */}
-        <div ref={gridRef} className="columns-2 sm:columns-3 gap-4 space-y-4">
-          {GALLERY_ITEMS.map((item, i) => (
-            <motion.div
+        <div className="columns-2 sm:columns-3 gap-4 space-y-4">
+          {GALLERY_ITEMS.map((item) => (
+            <div
               key={item.id}
-              initial={{ opacity: 0, scale: 0.92, y: 20 }}
-              animate={isInView ? { opacity: 1, scale: 1, y: 0 } : {}}
-              transition={{ duration: 0.6, delay: i * 0.1, ease: [0.16, 1, 0.3, 1] }}
+              data-scroll="rise"
               className="break-inside-avoid relative group overflow-hidden rounded-none border border-ds-border cursor-pointer"
             >
               <div data-scroll="zoom">
@@ -73,7 +67,7 @@ export function CommunityGallery() {
 
               {/* Bottom glow line on hover */}
               <div className="absolute bottom-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-accent/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-            </motion.div>
+            </div>
           ))}
         </div>
 
