@@ -1,5 +1,4 @@
 import { createElement, Fragment } from 'react'
-import type { CSSProperties } from 'react'
 
 /**
  * A headline whose words come up one after another while you scroll, tied to the scroll
@@ -23,7 +22,7 @@ export function ScrollText({
     { className, 'data-scroll': 'words' },
     words.map((word, i) => (
       <Fragment key={i}>
-        <span className="rw" style={{ '--s': ((i / n) * 0.6).toFixed(3) } as CSSProperties}>
+        <span className="rw" data-s={((i / n) * 0.6).toFixed(3)}>
           {word}
         </span>
         {i < words.length - 1 ? ' ' : null}
