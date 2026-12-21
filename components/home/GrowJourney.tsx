@@ -4,6 +4,7 @@ import { useRef } from 'react'
 import { motion, useInView } from 'framer-motion'
 import { useTranslations } from 'next-intl'
 import { ScrollReveal } from '@/components/ui/ScrollReveal'
+import { ScrollText } from '@/components/ui/ScrollText'
 
 const STEP_IDS = ['1', '2', '3', '4'] as const
 
@@ -35,9 +36,7 @@ export function GrowJourney() {
             {t('eyebrow')}
             <div className="w-10 h-px bg-amber/30" />
           </div>
-          <h2 className="font-heading font-medium text-3xl sm:text-4xl text-cream tracking-tight leading-tight">
-            {t('title')}
-          </h2>
+          <ScrollText text={t('title')} className="font-heading font-medium text-3xl sm:text-4xl text-cream tracking-tight leading-tight" />
           <p className="text-cream-muted mt-4 text-lg max-w-lg mx-auto leading-relaxed">
             {t('subtitle')}
           </p>
@@ -62,12 +61,14 @@ export function GrowJourney() {
               <div className="relative overflow-hidden rounded-none border border-ds-border bg-bg transition-all duration-500 group-hover:border-amber/30 group-hover:-translate-y-1.5 group-hover:shadow-[0_20px_60px_rgba(0,0,0,0.4)]">
                 {/* Photo */}
                 <div className="relative h-60 overflow-hidden">
-                  <img
-                    src={step.src}
-                    alt={step.alt}
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-108"
-                    style={{ '--tw-scale-x': '1.08', '--tw-scale-y': '1.08' } as React.CSSProperties}
-                  />
+                  <div data-scroll="zoom" className="w-full h-full">
+                    <img
+                      src={step.src}
+                      alt={step.alt}
+                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-108"
+                      style={{ '--tw-scale-x': '1.08', '--tw-scale-y': '1.08' } as React.CSSProperties}
+                    />
+                  </div>
                   <div className="absolute inset-0 bg-gradient-to-t from-bg/90 via-bg/20 to-transparent" />
 
                   {/* Step badge */}

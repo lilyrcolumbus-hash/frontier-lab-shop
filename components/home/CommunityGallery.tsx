@@ -5,6 +5,7 @@ import { useRef } from 'react'
 import { motion, useInView } from 'framer-motion'
 import { useTranslations } from 'next-intl'
 import { ScrollReveal } from '@/components/ui/ScrollReveal'
+import { ScrollText } from '@/components/ui/ScrollText'
 
 const GALLERY_ITEMS = [
   { id: 1,  src: 'https://drzwclnecktguodpokir.supabase.co/storage/v1/object/public/product-images/1788523252817-blue-oyster.png', alt: 'Blue Oyster first flush',  species: 'Blue Oyster',  user: '@mushroom_mike',    tall: true  },
@@ -33,9 +34,7 @@ export function CommunityGallery() {
         <ScrollReveal className="flex items-end justify-between mb-16">
           <div>
             <div className="section-divider mb-4" />
-            <h2 className="font-heading font-medium text-3xl sm:text-4xl text-cream tracking-tight">
-              {t('title')}
-            </h2>
+            <ScrollText text={t('title')} className="font-heading font-medium text-3xl sm:text-4xl text-cream tracking-tight" />
             <p className="text-cream-muted mt-3 text-lg max-w-md">{t('subtitle')}</p>
           </div>
           <Link
@@ -56,11 +55,13 @@ export function CommunityGallery() {
               transition={{ duration: 0.6, delay: i * 0.1, ease: [0.16, 1, 0.3, 1] }}
               className="break-inside-avoid relative group overflow-hidden rounded-none border border-ds-border cursor-pointer"
             >
-              <img
-                src={item.src}
-                alt={item.alt}
-                className={`w-full object-cover transition-transform duration-700 group-hover:scale-110 ${item.tall ? 'h-72' : 'h-48'}`}
-              />
+              <div data-scroll="zoom">
+                <img
+                  src={item.src}
+                  alt={item.alt}
+                  className={`w-full object-cover transition-transform duration-700 group-hover:scale-110 ${item.tall ? 'h-72' : 'h-48'}`}
+                />
+              </div>
               {/* Dark gradient always */}
               <div className="absolute inset-0 bg-gradient-to-t from-bg/80 via-transparent to-transparent" />
 

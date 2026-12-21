@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { ProductCard } from '@/components/shop/ProductCard'
+import { ScrollText } from '@/components/ui/ScrollText'
 import { cn } from '@/lib/utils'
 import type { Product } from '@/types/product'
 // type-only: the tree is read on the server and handed in as a prop
@@ -111,7 +112,7 @@ export function ShopBrowser({ products: PRODUCTS, categories }: { products: Prod
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {speciesFiltered.map((product) => (
-              <div key={product.id} data-reveal className="h-full">
+              <div key={product.id} data-scroll="rise" className="h-full">
                   <ProductCard product={product} />
                 </div>
             ))}
@@ -151,7 +152,7 @@ export function ShopBrowser({ products: PRODUCTS, categories }: { products: Prod
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
             <div>
               <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-accent mb-2">{t('browser.cultureHero.eyebrow')}</p>
-              <h1 className="font-heading font-medium text-3xl sm:text-4xl text-cream tracking-tight mb-2">{t('browser.cultureHero.title')}</h1>
+              <ScrollText as="h1" text={t('browser.cultureHero.title')} className="font-heading font-medium text-3xl sm:text-4xl text-cream tracking-tight mb-2" />
               <p className="text-cream-muted max-w-md">{t('browser.cultureHero.body')}</p>
             </div>
             <div className="flex gap-6 flex-shrink-0">
@@ -170,7 +171,7 @@ export function ShopBrowser({ products: PRODUCTS, categories }: { products: Prod
       {activeCategory !== 'culture-bank' && (
         <div className="bg-surface border-b border-ds-border py-12">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <h1 className="font-heading font-medium text-4xl text-cream tracking-tight mb-2">{t('title')}</h1>
+            <ScrollText as="h1" text={t('title')} className="font-heading font-medium text-4xl text-cream tracking-tight mb-2" />
             <p className="text-cream-muted">{t('subtitle')}</p>
           </div>
         </div>
@@ -215,7 +216,7 @@ export function ShopBrowser({ products: PRODUCTS, categories }: { products: Prod
             <div className={cn('flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8', showSubPills && subFilter !== 'liquid-culture' && 'hidden')}>
               <div>
                 <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-accent mb-1">{t('browser.cultureSection.eyebrow')}</p>
-                <h2 className="font-heading font-medium text-2xl text-cream tracking-tight">{t('browser.cultureSection.title')}</h2>
+                <ScrollText text={t('browser.cultureSection.title')} className="font-heading font-medium text-2xl text-cream tracking-tight" />
               </div>
               <div className="hidden sm:flex items-center gap-4 text-sm text-cream-muted">
                 <span className="flex items-center gap-1.5">
@@ -231,7 +232,7 @@ export function ShopBrowser({ products: PRODUCTS, categories }: { products: Prod
             {subPillsEl}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {filtered.map((product) => (
-                <div key={product.id} data-reveal className="h-full">
+                <div key={product.id} data-scroll="rise" className="h-full">
                   <ProductCard product={product} />
                 </div>
               ))}
@@ -263,14 +264,14 @@ export function ShopBrowser({ products: PRODUCTS, categories }: { products: Prod
               if (!active) return null
               return (
                 <div>
-                  <div className="mb-6" data-reveal>
+                  <div className="mb-6" data-scroll="rise">
                     <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-accent mb-1">{active.eyebrow}</p>
-                    <h2 className="font-heading font-medium text-2xl text-cream tracking-tight">{active.title}</h2>
+                    <ScrollText text={active.title} className="font-heading font-medium text-2xl text-cream tracking-tight" />
                     <p className="text-cream-muted text-sm mt-1 max-w-xl">{active.note}</p>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                     {active.items.map((product) => (
-                      <div key={product.id} data-reveal className="h-full">
+                      <div key={product.id} data-scroll="rise" className="h-full">
                   <ProductCard product={product} />
                 </div>
                     ))}
@@ -284,7 +285,7 @@ export function ShopBrowser({ products: PRODUCTS, categories }: { products: Prod
             {subPillsEl}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {filtered.map((product) => (
-                <div key={product.id} data-reveal className="h-full">
+                <div key={product.id} data-scroll="rise" className="h-full">
                   <ProductCard product={product} />
                 </div>
               ))}

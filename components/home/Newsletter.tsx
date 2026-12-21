@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { ScrollReveal } from '@/components/ui/ScrollReveal'
 import { Button } from '@/components/ui/Button'
 import { rememberEmailSignup } from '@/components/marketing/EmailPopup'
+import { ScrollText } from '@/components/ui/ScrollText'
 
 export function Newsletter() {
   const t = useTranslations('home.newsletter')
@@ -42,9 +43,7 @@ export function Newsletter() {
       <ScrollReveal className="relative max-w-2xl mx-auto px-4 sm:px-6 text-center">
         <div className="w-12 h-px bg-amber/30 mx-auto mb-8" />
 
-        <h2 className="font-heading font-medium text-3xl sm:text-4xl text-cream tracking-tight mb-4">
-          {t('title')}
-        </h2>
+        <ScrollText text={t('title')} className="font-heading font-medium text-3xl sm:text-4xl text-cream tracking-tight mb-4" />
         <p className="italic text-cream-muted text-lg mb-10 leading-relaxed">
           {t('subtitle')}
         </p>

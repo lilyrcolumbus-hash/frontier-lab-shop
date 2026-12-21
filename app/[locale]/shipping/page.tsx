@@ -26,7 +26,7 @@ export default async function ShippingPage({ params }: PageProps) {
       </div>
 
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 space-y-10">
-        <section data-reveal>
+        <section data-scroll="rise">
           <h2 className="font-heading font-medium text-xl tracking-tight text-cream mb-4">
             {lang === 'en' ? 'Where we ship' : 'A dónde enviamos'}
           </h2>
@@ -37,7 +37,7 @@ export default async function ShippingPage({ params }: PageProps) {
           </p>
         </section>
 
-        <section data-reveal>
+        <section data-scroll="rise">
           <h2 className="font-heading font-medium text-xl tracking-tight text-cream mb-4">
             {lang === 'en' ? 'Rates & delivery time' : 'Tarifas y tiempo de entrega'}
           </h2>
@@ -59,7 +59,7 @@ export default async function ShippingPage({ params }: PageProps) {
           </p>
         </section>
 
-        <section data-reveal>
+        <section data-scroll="rise">
           <h2 className="font-heading font-medium text-xl tracking-tight text-cream mb-4">
             {lang === 'en' ? 'Order processing' : 'Procesamiento del pedido'}
           </h2>
@@ -70,7 +70,7 @@ export default async function ShippingPage({ params }: PageProps) {
           </p>
         </section>
 
-        <section data-reveal>
+        <section data-scroll="rise">
           <h2 className="font-heading font-medium text-xl tracking-tight text-cream mb-4">
             {lang === 'en' ? 'Shipping live cultures' : 'Envío de cultivos vivos'}
           </h2>

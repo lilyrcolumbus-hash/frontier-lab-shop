@@ -5,6 +5,7 @@ import { motion } from 'framer-motion'
 import { useTranslations } from 'next-intl'
 import { ScrollReveal } from '@/components/ui/ScrollReveal'
 import { Button } from '@/components/ui/Button'
+import { ScrollText } from '@/components/ui/ScrollText'
 
 const QUESTIONS = [
   'Experience level?',
@@ -44,9 +45,7 @@ export function QuizTeaser() {
                 <span className="text-[11px] font-mono text-amber/55 uppercase tracking-[0.22em]">
                   Find your perfect species
                 </span>
-                <h2 className="font-heading font-medium text-3xl sm:text-4xl text-cream tracking-tight leading-tight">
-                  {t('title')}
-                </h2>
+                <ScrollText text={t('title')} className="font-heading font-medium text-3xl sm:text-4xl text-cream tracking-tight leading-tight" />
                 <p className="font-body text-cream-muted text-lg leading-relaxed">
                   {t('subtitle')}
                 </p>
