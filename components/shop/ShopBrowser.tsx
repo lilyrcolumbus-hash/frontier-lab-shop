@@ -111,7 +111,9 @@ export function ShopBrowser({ products: PRODUCTS, categories }: { products: Prod
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {speciesFiltered.map((product) => (
-              <ProductCard key={product.id} product={product} />
+              <div key={product.id} data-reveal className="h-full">
+                  <ProductCard product={product} />
+                </div>
             ))}
           </div>
         </div>
@@ -229,7 +231,9 @@ export function ShopBrowser({ products: PRODUCTS, categories }: { products: Prod
             {subPillsEl}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {filtered.map((product) => (
-                <ProductCard key={product.id} product={product} />
+                <div key={product.id} data-reveal className="h-full">
+                  <ProductCard product={product} />
+                </div>
               ))}
             </div>
             {emptyEl}
@@ -259,14 +263,16 @@ export function ShopBrowser({ products: PRODUCTS, categories }: { products: Prod
               if (!active) return null
               return (
                 <div>
-                  <div className="mb-6">
+                  <div className="mb-6" data-reveal>
                     <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-accent mb-1">{active.eyebrow}</p>
                     <h2 className="font-heading font-medium text-2xl text-cream tracking-tight">{active.title}</h2>
                     <p className="text-cream-muted text-sm mt-1 max-w-xl">{active.note}</p>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                     {active.items.map((product) => (
-                      <ProductCard key={product.id} product={product} />
+                      <div key={product.id} data-reveal className="h-full">
+                  <ProductCard product={product} />
+                </div>
                     ))}
                   </div>
                 </div>
@@ -278,7 +284,9 @@ export function ShopBrowser({ products: PRODUCTS, categories }: { products: Prod
             {subPillsEl}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {filtered.map((product) => (
-                <ProductCard key={product.id} product={product} />
+                <div key={product.id} data-reveal className="h-full">
+                  <ProductCard product={product} />
+                </div>
               ))}
             </div>
             {emptyEl}

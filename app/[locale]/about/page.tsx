@@ -58,7 +58,7 @@ export default async function AboutPage({ params }: PageProps) {
 
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 space-y-12">
         {SECTIONS.map((section, i) => (
-          <section key={i}>
+          <section data-reveal key={i}>
             <h2 className="font-heading font-medium text-xl tracking-tight text-cream mb-4">
               {section.title[lang]}
             </h2>

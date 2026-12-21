@@ -15,6 +15,7 @@ import { Footer } from '@/components/layout/Footer'
 import { GlowCursor } from '@/components/ui/GlowCursor'
 import { PageTransition } from '@/components/ui/PageTransition'
 import { SmoothScroll } from '@/components/ui/SmoothScroll'
+import { RevealOnScroll } from '@/components/ui/RevealOnScroll'
 import { getShopCategoryTree, shopMenuFrom } from '@/lib/shop-categories'
 
 export function generateStaticParams() {
@@ -82,6 +83,7 @@ export default async function LocaleLayout({
         <SmoothScroll>
           <GlowCursor />
           <PageTransition />
+          <RevealOnScroll />
           <div className="flex flex-col min-h-screen">
             {SHOW_TOP_NOTICE && (
               // One slim line in the site's paper, ink and gold style. Its height is fixed because the header

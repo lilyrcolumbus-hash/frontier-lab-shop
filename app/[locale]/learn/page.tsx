@@ -61,7 +61,7 @@ export default async function LearnPage({ params }: PageProps) {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {ARTICLES.map((article) => (
-            <Link key={article.slug} href={`/learn/${article.slug}`}>
+            <Link key={article.slug} href={`/learn/${article.slug}`} data-reveal>
               <Card hover className="overflow-hidden h-full flex flex-col group">
                 {/* Image or gradient placeholder */}
                 <div className="relative h-44 overflow-hidden flex-shrink-0 flex-none">

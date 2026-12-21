@@ -48,7 +48,7 @@ export default async function BlogIndexPage({ params }: { params: { locale: stri
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
             {posts.map((post) => (
-              <Link key={post.id} href={`/blog/${post.slug}`} className="group block">
+              <Link key={post.id} href={`/blog/${post.slug}`} data-reveal className="group block">
                 {post.coverImage ? (
                   <div className="relative aspect-[16/10] rounded-none overflow-hidden border border-ds-border mb-4">
                     <Image
