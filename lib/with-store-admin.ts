@@ -5,6 +5,7 @@ import { requireStoreAdmin, type StoreAdmin } from '@/lib/require-store-admin'
 // screen still renders; everything underneath them (one order, one customer, an export) is refused.
 const DEMO_EMPTY_LISTS: Record<string, unknown> = {
   '/api/admin/customers': { customers: [] },
+  '/api/admin/subscribers': { subscribers: [] },
   '/api/admin/orders': { orders: [], total: 0, page: 1, pageSize: 25 },
   '/api/admin/staff': { staff: [] },
   '/api/admin/gift-cards': { giftCards: [] },
@@ -24,6 +25,7 @@ const DEMO_WRITABLE_PREFIXES = [
   '/api/admin/products',
   '/api/admin/species',
   '/api/admin/collections',
+  '/api/admin/categories',
   '/api/admin/pages',
   '/api/admin/posts',
   '/api/admin/content',
@@ -35,6 +37,7 @@ const DEMO_DELETABLE_PREFIXES = [
   '/api/admin/products',
   '/api/admin/species',
   '/api/admin/collections',
+  '/api/admin/categories',
   '/api/admin/pages',
   '/api/admin/posts',
 ]

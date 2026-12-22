@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { ImageViewer } from '@/components/admin/ImageViewer'
 import { Input } from '@/components/ui/Input'
 import { GuideEditor } from '@/components/admin/GuideEditor'
 import type { Guide } from '@/lib/guide'
@@ -16,6 +17,9 @@ export interface ProductFormValues {
   descriptionEs: string
   category: string
   subcategory: string
+  /** The ids picked in the Category and Subcategory lists (managed in /admin/categories). */
+  categoryId?: string | null
+  subcategoryId?: string | null
   price: number
   compareAtPrice?: number | null
   images: string[]
@@ -126,7 +130,13 @@ function moveItem<T>(list: T[], index: number, direction: -1 | 1): T[] {
   return copy
 }
 
-const CATEGORIES = ['kit', 'spawn', 'substrate', 'equipment', 'wellness', 'bundle']
+interface AdminCategoryOption {
+  id: string
+  slug: string
+  nameEn: string
+  parentId: string | null
+}
+
 const STATUSES = ['draft', 'active', 'archived'] as const
 
 export function ProductForm({
@@ -137,6 +147,7 @@ export function ProductForm({
   productId?: string
 }) {
   const router = useRouter()
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const replaceInputRef = useRef<HTMLInputElement>(null)
   const replaceIndexRef = useRef<number | null>(null)
@@ -147,6 +158,7 @@ export function ProductForm({
   const [uploading, setUploading] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [availableCollections, setAvailableCollections] = useState<AvailableCollection[]>([])
+  const [categoryOptions, setCategoryOptions] = useState<AdminCategoryOption[]>([])
   const [availableProducts, setAvailableProducts] = useState<AvailableProduct[]>([])
   const [relatedQuery, setRelatedQuery] = useState('')
 
@@ -168,11 +180,26 @@ export function ProductForm({
       .then((data) => setAvailableCollections(data.collections ?? []))
       .catch(() => setAvailableCollections([]))
 
+    fetch('/api/admin/categories')
+      .then((r) => r.json())
+      .then((data) => setCategoryOptions(data.categories ?? []))
+      .catch(() => setCategoryOptions([]))
+
     fetch('/api/admin/products')
       .then((r) => r.json())
       .then((data) => setAvailableProducts(data.products ?? []))
       .catch(() => setAvailableProducts([]))
   }, [])
+
+  const topCategories = categoryOptions.filter((c) => c.parentId === null)
+  // A product saved before categories were editable has only the old text; match it by slug.
+  const selectedCategory =
+    topCategories.find((c) => c.id === values.categoryId) ??
+    topCategories.find((c) => c.slug === (values.category === 'spawn' ? 'culture-bank' : values.category))
+  const subcategoryOptions = selectedCategory ? categoryOptions.filter((c) => c.parentId === selectedCategory.id) : []
+  const selectedSubcategory =
+    subcategoryOptions.find((c) => c.id === values.subcategoryId) ??
+    subcategoryOptions.find((c) => c.nameEn.toLowerCase() === values.subcategory.toLowerCase())
 
   const toggleRelated = (slug: string) => {
     update(
@@ -406,22 +433,47 @@ export function ProductForm({
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label className="block text-sm font-medium text-cream-muted mb-1.5">Category</label>
-          <select
-            className="w-full bg-surface border border-ds-border rounded-none px-4 py-3 text-cream text-sm"
-            value={values.category}
-            onChange={(e) => update('category', e.target.value)}
-          >
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
+      <div>
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-cream-muted mb-1.5">Category</label>
+            <select
+              className="w-full bg-surface border border-ds-border rounded-none px-4 py-3 text-cream text-sm"
+              value={selectedCategory?.id ?? ''}
+              onChange={(e) => {
+                const top = topCategories.find((c) => c.id === e.target.value)
+                // Changing the category clears the subcategory: it belonged to the previous one.
+                setValues((v) => ({ ...v, categoryId: top?.id ?? null, category: top?.slug ?? '', subcategoryId: null, subcategory: '' }))
+              }}
+              required
+            >
+              <option value="">Choose a category…</option>
+              {topCategories.map((c) => (
+                <option key={c.id} value={c.id}>{c.nameEn}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-cream-muted mb-1.5">Subcategory</label>
+            <select
+              className="w-full bg-surface border border-ds-border rounded-none px-4 py-3 text-cream text-sm disabled:opacity-50"
+              value={selectedSubcategory?.id ?? ''}
+              disabled={!selectedCategory || subcategoryOptions.length === 0}
+              onChange={(e) => {
+                const sub = subcategoryOptions.find((c) => c.id === e.target.value)
+                setValues((v) => ({ ...v, subcategoryId: sub?.id ?? null, subcategory: sub?.nameEn ?? '' }))
+              }}
+            >
+              <option value="">{!selectedCategory ? 'Choose a category first' : subcategoryOptions.length === 0 ? 'No subcategories' : 'None'}</option>
+              {subcategoryOptions.map((c) => (
+                <option key={c.id} value={c.id}>{c.nameEn}</option>
+              ))}
+            </select>
+          </div>
         </div>
-        <Input label="Subcategory" value={values.subcategory} onChange={(e) => update('subcategory', e.target.value)} required />
+        <p className="text-xs text-cream-muted mt-2">
+          These lists come from <a href="/admin/categories" className="underline hover:text-cream">Categories</a>, where you create new ones. The shop menu and tabs use them.
+        </p>
       </div>
 
       <div className="grid grid-cols-2 gap-4">
@@ -535,15 +587,24 @@ export function ProductForm({
         <div className="space-y-3 mb-3">
           {values.images.map((img, i) => (
             <div key={img} className="flex items-start gap-3 p-3 rounded-none border border-ds-border bg-surface">
-              <div className="relative w-20 h-20 rounded-none overflow-hidden border border-ds-border flex-shrink-0">
+              <button
+                type="button"
+                onClick={() => setViewerIndex(i)}
+                aria-label={`View photo ${i + 1} larger`}
+                title="Click to view larger"
+                className="group relative w-20 h-20 rounded-none overflow-hidden border border-ds-border flex-shrink-0 cursor-zoom-in"
+              >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={img} alt={values.imageAlts[i] || ''} className="w-full h-full object-cover" />
+                <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-white text-[11px] opacity-0 group-hover:opacity-100 transition-opacity">
+                  View
+                </span>
                 {i === 0 && (
                   <span className="absolute bottom-0 inset-x-0 bg-bg/80 text-[10px] text-cream text-center py-0.5">
                     Main
                   </span>
                 )}
-              </div>
+              </button>
 
               <div className="flex-1 min-w-0">
                 <Input
@@ -555,6 +616,13 @@ export function ProductForm({
               </div>
 
               <div className="flex flex-col gap-1 pt-6">
+                <button
+                  type="button"
+                  onClick={() => setViewerIndex(i)}
+                  className="px-2 py-1 rounded-none border border-ds-border text-xs text-cream hover:bg-surface"
+                >
+                  View
+                </button>
                 <button
                   type="button"
                   onClick={() => moveImage(i, -1)}
@@ -621,6 +689,17 @@ export function ProductForm({
           Upload images
         </Button>
       </div>
+
+      {viewerIndex !== null && values.images[viewerIndex] !== undefined && (
+        <ImageViewer
+          images={values.images}
+          alts={values.imageAlts}
+          index={viewerIndex}
+          onIndexChange={setViewerIndex}
+          onAltChange={setAlt}
+          onClose={() => setViewerIndex(null)}
+        />
+      )}
 
       <div className="flex items-center gap-6">
         <label className="flex items-center gap-2 text-sm text-cream-muted cursor-pointer">

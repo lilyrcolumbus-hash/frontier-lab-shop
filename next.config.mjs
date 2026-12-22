@@ -23,6 +23,9 @@ const nextConfig = {
       // on a bag keeps working if the guide moves later.
       { source: '/g/:slug', destination: '/guide/:slug', permanent: false },
       { source: '/es/g/:slug', destination: '/es/guide/:slug', permanent: false },
+      // The old "Coming soon" affiliates page: the real program lives at /partners.
+      { source: '/affiliates', destination: '/partners', permanent: true },
+      { source: '/es/affiliates', destination: '/es/partners', permanent: true },
     ]
   },
 }

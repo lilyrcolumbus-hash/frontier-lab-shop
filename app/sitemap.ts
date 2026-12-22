@@ -14,7 +14,7 @@ const STATIC_PATHS = [
   '/', '/shop', '/encyclopedia', '/learn', '/lab', '/community',
   '/tools/grow-calculator', '/tools/species-finder',
   '/about', '/faq', '/contact', '/shipping', '/returns', '/track',
-  '/careers', '/press', '/affiliates', '/privacy', '/terms',
+  '/careers', '/press', '/partners', '/privacy', '/terms',
 ]
 
 function entry(path: string, lastModified?: Date): MetadataRoute.Sitemap[number] {

@@ -51,6 +51,15 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
         ),
       },
       {
+        label: 'Categories',
+        href: '/admin/categories',
+        icon: (
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M4 6h16M4 12h10M4 18h6" />
+          </svg>
+        ),
+      },
+      {
         label: 'Collections',
         href: '/admin/collections',
         icon: (
@@ -90,6 +99,16 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
         ),
       },
       {
+        label: 'Subscribers',
+        href: '/admin/subscribers',
+        icon: (
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <rect x="2" y="4" width="20" height="16" rx="2" />
+            <path d="m22 7-10 6L2 7" />
+          </svg>
+        ),
+      },
+      {
         label: 'Discounts',
         ownerOnly: true,
         href: '/admin/discounts',
@@ -99,6 +118,17 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
             <circle cx="9" cy="9" r="1" />
             <circle cx="15" cy="15" r="1" />
             <path d="M4 5h6l10 10-6 6L4 11V5Z" />
+          </svg>
+        ),
+      },
+      {
+        label: 'Partners',
+        ownerOnly: true,
+        href: '/admin/partners',
+        icon: (
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5" />
+            <path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5" />
           </svg>
         ),
       },

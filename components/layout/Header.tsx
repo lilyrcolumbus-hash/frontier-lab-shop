@@ -2,14 +2,18 @@
 
 import { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Logo } from '@/components/ui/Logo'
 import { LanguageSwitcher } from './LanguageSwitcher'
 import { MobileMenu } from './MobileMenu'
+import type { ShopMenuItem } from '@/lib/shop-categories'
 import { CartDrawer } from '@/components/shop/CartDrawer'
 import { useCartStore } from '@/lib/cart-store'
 import { SHOW_TOP_NOTICE, DEMO_BANNER_HEIGHT } from '@/lib/site-mode'
 import { cn } from '@/lib/utils'
+import { PROMO_BAR_HEIGHT } from '@/components/marketing/PromoBar'
+import { isPurchasePath } from '@/components/marketing/EmailPopup'
 
 interface DropdownItem {
   label: string
@@ -88,7 +92,7 @@ function NavDropdown({ label, items, footer, scrolled = false }: NavDropdownProp
   )
 }
 
-export function Header() {
+export function Header({ shopMenu, promoBar = false }: { shopMenu: ShopMenuItem[]; promoBar?: boolean }) {
   const t = useTranslations()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
@@ -114,14 +118,11 @@ export function Header() {
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
-  const shopItems: DropdownItem[] = [
-    { label: 'Culture Bank', href: '/shop', description: 'Live liquid cultures — 8 species, lab isolated' },
-    { label: t('nav.shopDropdown.substrates'), href: '/shop?category=substrate', description: t('nav.shopDropdown.substratesDesc') },
-    { label: t('nav.shopDropdown.kits'), href: '/shop?category=kit', description: t('nav.shopDropdown.kitsDesc') },
-    { label: t('nav.shopDropdown.equipment'), href: '/shop?category=equipment', description: t('nav.shopDropdown.equipmentDesc') },
-    { label: t('nav.shopDropdown.wellness'), href: '/shop?category=wellness', description: t('nav.shopDropdown.wellnessDesc') },
-    { label: t('nav.shopDropdown.bundles'), href: '/shop?category=bundle' },
-  ]
+  // The fixed 10% bar (when it is on) stays at the top, so the header always sits just below it.
+  const pathname = usePathname() ?? ''
+  const promoOffset = promoBar && !isPurchasePath(pathname) ? PROMO_BAR_HEIGHT : 0
+
+  const shopItems: DropdownItem[] = shopMenu.map((c) => ({ label: c.label, href: c.href, description: c.description || undefined }))
 
   const learnItems: DropdownItem[] = [
     { label: t('nav.learnDropdown.beginners'), href: '/learn?category=beginners' },
@@ -146,7 +147,7 @@ export function Header() {
   return (
     <>
       <header
-        style={{ top: bannerOffset }}
+        style={{ top: SHOW_TOP_NOTICE ? bannerOffset : promoOffset }}
         className={cn(
           'fixed inset-x-0 z-30 transition-[background-color,border-color,box-shadow] duration-500',
           scrolled
@@ -186,6 +187,12 @@ export function Header() {
                 className={cn('text-sm font-body font-medium transition-colors px-3 py-2', scrolled ? 'text-amber/80 hover:text-amber' : 'text-white/55 hover:text-white')}
               >
                 {t('nav.lab')}
+              </Link>
+              <Link
+                href="/partners"
+                className={cn('text-sm font-body font-medium transition-colors px-3 py-2', scrolled ? 'text-amber/80 hover:text-amber' : 'text-white/55 hover:text-white')}
+              >
+                Partners
               </Link>
             </nav>
 
@@ -252,7 +259,7 @@ export function Header() {
         </div>
       </header>
 
-      <MobileMenu isOpen={mobileOpen} onClose={() => setMobileOpen(false)} />
+      <MobileMenu isOpen={mobileOpen} onClose={() => setMobileOpen(false)} shopMenu={shopMenu} />
       <CartDrawer
         isOpen={isOpen}
         onClose={closeCart}

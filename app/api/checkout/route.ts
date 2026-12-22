@@ -5,9 +5,28 @@ import { getCurrentStore } from '@/lib/current-store'
 import { resolveShippingRates, cartWeightGrams } from '@/lib/shipping'
 import { resolveTaxRateIds } from '@/lib/tax'
 import { IS_DEMO, checkoutAllowed } from '@/lib/site-mode'
+import { findActivePartnerByCode } from '@/lib/partners'
 import type { CartItem } from '@/types/product'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2024-06-20' })
+
+/**
+ * Stripe accepts only full https addresses (up to 2048 characters) for product pictures. Some
+ * products keep their pictures in the site itself ("/images/products/..."), and Stripe rejects
+ * those with "Not a valid URL", which blocked checkout. This turns them into full addresses on
+ * the shop's own domain, and leaves the picture out rather than block the sale if it still
+ * isn't valid.
+ */
+function stripeImage(src: string | undefined, origin: string): string[] {
+  if (!src) return []
+  try {
+    const url = new URL(src, origin)
+    const full = url.toString()
+    return url.protocol === 'https:' && full.length <= 2048 ? [full] : []
+  } catch {
+    return []
+  }
+}
 
 export async function POST(req: NextRequest) {
   // Checkout runs only when the Stripe key type matches the deployment (demo = TEST key, real
@@ -23,7 +42,7 @@ export async function POST(req: NextRequest) {
     )
   }
   try {
-    const { items, locale }: { items: CartItem[]; locale: string } = await req.json()
+    const { items, locale, ref }: { items: CartItem[]; locale: string; ref?: string } = await req.json()
 
     if (!items?.length) {
       return NextResponse.json({ error: 'Cart is empty' }, { status: 400 })
@@ -69,7 +88,7 @@ export async function POST(req: NextRequest) {
             unit_amount: variant.price,
             product_data: {
               name: lang === 'es' ? variant.product.nameEs : variant.product.nameEn,
-              images: variant.product.images[0] ? [variant.product.images[0]] : [],
+              images: stripeImage(variant.product.images[0], origin),
               metadata: { productId: variant.productId, variantId: variant.id },
             },
           },
@@ -102,11 +121,18 @@ export async function POST(req: NextRequest) {
     const rates = zonedRates && !shipsFree ? zonedRates : [flatRate]
 
 
+    // A valid ?ref= code attributes the sale to a collaborator. Looked up here, never trusted
+    // from the client: an unknown or inactive code is simply ignored. A partner with its own
+    // customer discount gets it pre-applied (Stripe cannot combine that with typed codes).
+    const partner = await findActivePartnerByCode(ref)
+    const partnerDiscount = partner?.stripePromotionCodeId ? [{ promotion_code: partner.stripePromotionCodeId }] : null
+
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
       line_items: lineItems,
       shipping_address_collection: { allowed_countries: ['US', 'CA', 'MX'] },
-      allow_promotion_codes: true,
+      ...(partnerDiscount ? { discounts: partnerDiscount } : { allow_promotion_codes: true }),
+      ...(partner ? { metadata: { partner_id: partner.id } } : {}),
       shipping_options: rates.map((rate) => ({
         shipping_rate_data: {
           type: 'fixed_amount' as const,

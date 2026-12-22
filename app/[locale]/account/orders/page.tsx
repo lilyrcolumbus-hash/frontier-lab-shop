@@ -29,6 +29,7 @@ export default function OrdersPage() {
   const router = useRouter()
   const { user, loading } = useSupabaseUser()
   const [orders, setOrders] = useState<Order[] | null>(null)
+  const [loadError, setLoadError] = useState(false)
 
   useEffect(() => {
     if (loading) return
@@ -36,10 +37,17 @@ export default function OrdersPage() {
       router.push('/account')
       return
     }
+    // A failed request must not look like "no orders": show an error instead.
     fetch('/api/account/orders')
-      .then((r) => r.json())
-      .then((data) => setOrders(data.orders ?? []))
-      .catch(() => setOrders([]))
+      .then(async (r) => {
+        if (!r.ok) throw new Error(String(r.status))
+        const data = await r.json()
+        setOrders(data.orders ?? [])
+      })
+      .catch(() => {
+        setLoadError(true)
+        setOrders([])
+      })
   }, [loading, user, router])
 
   if (loading || !user) {
@@ -58,10 +66,21 @@ export default function OrdersPage() {
       <div className="max-w-2xl mx-auto px-4 py-16">
         {orders === null ? (
           <p className="text-cream-muted text-center">…</p>
+        ) : loadError ? (
+          <p className="text-cream-muted text-center">
+            {locale === 'es'
+              ? 'No pudimos cargar tus pedidos. Recargá la página o volvé a iniciar sesión.'
+              : "We couldn't load your orders. Please reload the page or sign in again."}
+          </p>
         ) : orders.length === 0 ? (
           <div className="text-center space-y-4">
             <p className="text-cream-muted">
               {locale === 'es' ? 'Todavía no tenés pedidos.' : "You don't have any orders yet."}
+            </p>
+            <p className="text-sm text-cream-muted">
+              {locale === 'es'
+                ? `Mostramos los pedidos hechos con ${user.email}. Si compraste con otro email, iniciá sesión con ese.`
+                : `We show orders placed with ${user.email}. If you bought with another email, sign in with that one.`}
             </p>
             <Link href="/shop" className="text-accent hover:text-accent-hover font-medium">
               {locale === 'es' ? 'Ir a la tienda →' : 'Go to shop →'}

@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma'
 
-type OrderEventType = 'placed' | 'status' | 'fulfilment' | 'tracking' | 'cancelled' | 'refunded' | 'email'
+type OrderEventType = 'placed' | 'status' | 'fulfilment' | 'tracking' | 'cancelled' | 'refunded' | 'email' | 'note'
 
 /**
  * Appends one entry to an order's history.
