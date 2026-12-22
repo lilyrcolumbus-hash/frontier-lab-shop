@@ -1,10 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { useRef } from 'react'
-import { motion, useInView } from 'framer-motion'
 import { useTranslations } from 'next-intl'
 import { ScrollReveal } from '@/components/ui/ScrollReveal'
+import { ScrollText } from '@/components/ui/ScrollText'
 
 const GALLERY_ITEMS = [
   { id: 1,  src: 'https://drzwclnecktguodpokir.supabase.co/storage/v1/object/public/product-images/1788523252817-blue-oyster.png', alt: 'Blue Oyster first flush',  species: 'Blue Oyster',  user: '@mushroom_mike',    tall: true  },
@@ -23,8 +22,6 @@ const GALLERY_ITEMS = [
 
 export function CommunityGallery() {
   const t = useTranslations('home.community')
-  const gridRef = useRef<HTMLDivElement>(null)
-  const isInView = useInView(gridRef, { once: true, margin: '-10% 0px' })
 
   return (
     <section className="py-28 bg-bg relative overflow-hidden">
@@ -33,9 +30,7 @@ export function CommunityGallery() {
         <ScrollReveal className="flex items-end justify-between mb-16">
           <div>
             <div className="section-divider mb-4" />
-            <h2 className="font-heading font-medium text-3xl sm:text-4xl text-cream tracking-tight">
-              {t('title')}
-            </h2>
+            <ScrollText text={t('title')} className="font-heading font-medium text-3xl sm:text-4xl text-cream tracking-tight" />
             <p className="text-cream-muted mt-3 text-lg max-w-md">{t('subtitle')}</p>
           </div>
           <Link
@@ -47,20 +42,20 @@ export function CommunityGallery() {
         </ScrollReveal>
 
         {/* Masonry grid */}
-        <div ref={gridRef} className="columns-2 sm:columns-3 gap-4 space-y-4">
-          {GALLERY_ITEMS.map((item, i) => (
-            <motion.div
+        <div className="columns-2 sm:columns-3 gap-4 space-y-4">
+          {GALLERY_ITEMS.map((item) => (
+            <div
               key={item.id}
-              initial={{ opacity: 0, scale: 0.92, y: 20 }}
-              animate={isInView ? { opacity: 1, scale: 1, y: 0 } : {}}
-              transition={{ duration: 0.6, delay: i * 0.1, ease: [0.16, 1, 0.3, 1] }}
+              data-scroll="rise"
               className="break-inside-avoid relative group overflow-hidden rounded-none border border-ds-border cursor-pointer"
             >
-              <img
-                src={item.src}
-                alt={item.alt}
-                className={`w-full object-cover transition-transform duration-700 group-hover:scale-110 ${item.tall ? 'h-72' : 'h-48'}`}
-              />
+              <div data-scroll="zoom">
+                <img
+                  src={item.src}
+                  alt={item.alt}
+                  className={`w-full object-cover transition-transform duration-700 group-hover:scale-110 ${item.tall ? 'h-72' : 'h-48'}`}
+                />
+              </div>
               {/* Dark gradient always */}
               <div className="absolute inset-0 bg-gradient-to-t from-bg/80 via-transparent to-transparent" />
 
@@ -72,7 +67,7 @@ export function CommunityGallery() {
 
               {/* Bottom glow line on hover */}
               <div className="absolute bottom-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-accent/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-            </motion.div>
+            </div>
           ))}
         </div>
 

@@ -26,7 +26,7 @@ export default async function ReturnsPage({ params }: PageProps) {
       </div>
 
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 space-y-10">
-        <section>
+        <section data-scroll="rise">
           <h2 className="font-heading font-medium text-xl tracking-tight text-cream mb-4">
             {lang === 'en' ? 'Living cultures & substrate (LC, grain spawn, bulk substrate, fruiting blocks)' : 'Cultivos vivos y sustrato (LC, grano, sustrato a granel, fruiting blocks)'}
           </h2>
@@ -37,7 +37,7 @@ export default async function ReturnsPage({ params }: PageProps) {
           </p>
         </section>
 
-        <section>
+        <section data-scroll="rise">
           <h2 className="font-heading font-medium text-xl tracking-tight text-cream mb-4">
             {lang === 'en' ? 'Equipment & non-biological items' : 'Equipo y artículos no biológicos'}
           </h2>
@@ -48,7 +48,7 @@ export default async function ReturnsPage({ params }: PageProps) {
           </p>
         </section>
 
-        <section>
+        <section data-scroll="rise">
           <h2 className="font-heading font-medium text-xl tracking-tight text-cream mb-4">
             {lang === 'en' ? 'How to request a replacement or refund' : 'Cómo solicitar un reemplazo o reembolso'}
           </h2>

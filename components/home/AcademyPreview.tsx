@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/Badge'
 import { ScrollReveal, StaggerGrid } from '@/components/ui/ScrollReveal'
+import { ScrollText } from '@/components/ui/ScrollText'
 
 const PREVIEW_ARTICLES = [
   {
@@ -52,9 +53,7 @@ export function AcademyPreview() {
               <span className="w-4 h-px bg-violet" />
               Frontier Lab Academy
             </span>
-            <h2 className="font-heading font-medium text-3xl sm:text-4xl text-cream tracking-tight">
-              {t('title')}
-            </h2>
+            <ScrollText text={t('title')} className="font-heading font-medium text-3xl sm:text-4xl text-cream tracking-tight" />
           </div>
           <Link
             href="/learn"
@@ -76,11 +75,13 @@ export function AcademyPreview() {
                 <div className="h-px w-0 group-hover:w-full transition-all duration-500 bg-gradient-to-r from-accent via-violet to-gold" />
 
                 <div className="relative h-44 overflow-hidden">
-                  <img
-                    src={article.image}
-                    alt={article.title}
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                  />
+                  <div data-scroll="zoom" className="w-full h-full">
+                    <img
+                      src={article.image}
+                      alt={article.title}
+                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                    />
+                  </div>
                   <div className="absolute inset-0 bg-gradient-to-t from-elevated via-elevated/20 to-transparent" />
                   <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"
                     style={{ background: `radial-gradient(circle at center, ${article.accent}08 0%, transparent 70%)` }}

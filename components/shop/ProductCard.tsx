@@ -74,12 +74,16 @@ export function ProductCard({ product }: ProductCardProps) {
         {/* Image */}
         <div className="relative h-56 bg-elevated overflow-hidden flex-shrink-0 rounded-none">
           {product.images[0] ? (
-            <motion.img
-              src={product.images[0]}
-              alt={product.imageAlts?.[0] || name}
-              style={{ x: smoothX, y: smoothY }}
-              className="w-full h-full object-cover scale-110"
-            />
+            // The wrapper settles from a close-up as the card scrolls in (scroll-linked, see
+            // RevealOnScroll); the image inside keeps its own hover tilt.
+            <div data-scroll="zoom" className="w-full h-full">
+              <motion.img
+                src={product.images[0]}
+                alt={product.imageAlts?.[0] || name}
+                style={{ x: smoothX, y: smoothY }}
+                className="w-full h-full object-cover scale-110"
+              />
+            </div>
           ) : (
             <div className="relative w-full h-full flex flex-col items-center justify-center gap-2 overflow-hidden">
               <div className="absolute inset-0 bg-gradient-to-br from-elevated via-surface to-elevated" />

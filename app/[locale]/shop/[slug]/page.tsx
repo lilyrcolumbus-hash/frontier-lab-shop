@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { ProductDetailClient } from '@/components/shop/ProductDetailClient'
 import { ProductCard } from '@/components/shop/ProductCard'
+import { ScrollText } from '@/components/ui/ScrollText'
 import { prisma } from '@/lib/prisma'
 import { toProduct } from '@/lib/product-mappers'
 import { SITE_URL, localizedPath } from '@/lib/site-url'
@@ -101,12 +102,12 @@ export default async function ProductPage({ params }: { params: { slug: string; 
       {related.length > 0 && (
         <section className="border-t border-ds-border bg-surface">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-14">
-            <h2 className="font-heading font-medium text-2xl sm:text-3xl tracking-tight text-cream mb-8">
-              {t('related')}
-            </h2>
+            <ScrollText text={t('related')} className="font-heading font-medium text-2xl sm:text-3xl tracking-tight text-cream mb-8" />
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {related.map((candidate) => (
-                <ProductCard key={candidate.id} product={toProduct(candidate)} />
+                <div key={candidate.id} data-scroll="rise" className="h-full">
+                  <ProductCard product={toProduct(candidate)} />
+                </div>
               ))}
             </div>
           </div>

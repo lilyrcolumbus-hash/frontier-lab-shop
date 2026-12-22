@@ -314,3 +314,27 @@
   0%,100% { opacity: 0.6; box-shadow: 0 0 8px rgba(212,145,58,0.2); }
   50%     { opacity: 1;   box-shadow: 0 0 30px rgba(212,145,58,0.5), 0 0 60px rgba(212,145,58,0.12); }
 }
+
+/* ─── SCROLL REVEAL (Apple-style) ───
+   Any element with data-reveal fades and rises into place the first time it scrolls into view.
+   Driven by components/ui/RevealOnScroll.tsx, which adds .reveal-on to <html> only when the
+   visitor has not asked for reduced motion. Without that class (no JS, reduced motion) nothing
+   is hidden, so content is never lost. Put data-reveal on plain wrappers, not on elements that
+   have their own hover transitions, because this rule sets `transition`. */
+html.reveal-on [data-reveal]:not(.is-revealed) {
+  opacity: 0;
+  transform: translate3d(0, 48px, 0) scale(0.97);
+  will-change: opacity, transform;
+}
+html.reveal-on [data-reveal='fade']:not(.is-revealed) { transform: none; }
+html.reveal-on [data-reveal='zoom']:not(.is-revealed) { transform: scale(0.92); }
+html.reveal-on [data-reveal].is-revealing {
+  transition:
+    opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
+    transform 1.1s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms);
+}
+
+/* ─── SCROLL-LINKED MOTION (Apple-style) ───
+   The motion itself is set from JS every frame (components/ui/RevealOnScroll.tsx), not with
+   CSS calc(), so it works the same on iPhone Safari, the Claude app and every computer browser. */
+.rw { display: inline-block; }

@@ -86,7 +86,7 @@ export default async function FaqPage({ params }: PageProps) {
 
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 space-y-10">
         {FAQS.map((item, i) => (
-          <div key={i}>
+          <div key={i} data-scroll="rise">
             <h2 className="font-heading font-medium text-lg tracking-tight text-cream mb-2">
               {item.q[lang]}
             </h2>

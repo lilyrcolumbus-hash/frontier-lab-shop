@@ -68,7 +68,7 @@ export default async function PartnersPage({ params }: { params: { locale: strin
       </div>
 
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-14 space-y-16">
-        <section>
+        <section data-scroll="rise">
           <h2 className="font-heading font-medium text-2xl tracking-tight text-cream mb-6">How it works</h2>
           <ol className="grid gap-4 sm:grid-cols-3">
             {steps.map((step, index) => (
@@ -81,7 +81,7 @@ export default async function PartnersPage({ params }: { params: { locale: strin
           </ol>
         </section>
 
-        <section>
+        <section data-scroll="rise">
           <h2 className="font-heading font-medium text-2xl tracking-tight text-cream">The more you sell, the more you earn</h2>
           <p className="mt-2 text-sm text-cream-muted">
             Counted in referred orders each month. A higher rate applies to the sales after you reach the number, and tiers start over every month.
@@ -97,14 +97,14 @@ export default async function PartnersPage({ params }: { params: { locale: strin
           </div>
         </section>
 
-        <section className="border border-ds-border bg-surface p-6">
+        <section data-scroll="rise" className="border border-ds-border bg-surface p-6">
           <h2 className="font-semibold text-cream">Want to try a product first?</h2>
           <p className="mt-1 text-sm text-cream-muted leading-relaxed">
             Ask for a free sample when you apply. We review every request and approve it ourselves.
           </p>
         </section>
 
-        <section>
+        <section data-scroll="rise">
           <h2 className="font-heading font-medium text-2xl tracking-tight text-cream mb-4">Good to know</h2>
           <ul className="space-y-2 text-sm text-cream-muted list-disc pl-5">
             {goodToKnow.map((item) => (
@@ -113,7 +113,7 @@ export default async function PartnersPage({ params }: { params: { locale: strin
           </ul>
         </section>
 
-        <section id="join" className="scroll-mt-28">
+        <section data-scroll="rise" id="join" className="scroll-mt-28">
           <h2 className="font-heading font-medium text-2xl tracking-tight text-cream">Apply to join</h2>
           <p className="mt-2 mb-6 text-sm text-cream-muted">Nothing is charged and there is nothing to install.</p>
           {IS_DEMO ? (

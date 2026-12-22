@@ -20,6 +20,9 @@ export function Hero() {
     <section className="relative min-h-screen flex items-center overflow-hidden">
       {/* Background video */}
       <div className="absolute inset-0 z-0 pointer-events-none">
+        {/* As you scroll away, the video slowly pushes in and the words drift up and fade
+            (Apple-style, scroll-linked: see RevealOnScroll). */}
+        <div data-scroll="leave-zoom" className="absolute inset-0">
         <video
           autoPlay
           muted
@@ -30,6 +33,7 @@ export function Hero() {
         >
           <source src={t('videoUrl')} type="video/mp4" />
         </video>
+        </div>
         {/* Dark overlay — lets video show through beautifully */}
         <div
           className="absolute inset-0"
@@ -42,7 +46,7 @@ export function Hero() {
       </div>
 
       {/* Content */}
-      <div className="relative z-10 max-w-7xl mx-auto px-6 lg:px-10 pt-28 pb-20 w-full">
+      <div data-scroll="leave" className="relative z-10 max-w-7xl mx-auto px-6 lg:px-10 pt-28 pb-20 w-full">
         <div className="grid lg:grid-cols-[1fr_400px] gap-16 xl:gap-24 items-center">
 
           {/* Left column */}

@@ -364,7 +364,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
             )}
 
             {/* Trust badges */}
-            <div className="flex flex-wrap items-center gap-5 py-4 border-t border-ds-border">
+            <div data-scroll="rise" className="flex flex-wrap items-center gap-5 py-4 border-t border-ds-border">
               {[
                 ...(product.isOrganic ? [{
                   label: t('trustOrganic'),
@@ -388,7 +388,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
 
             {/* Viability guarantee — living/biological products only, matches /terms exactly */}
             {showViabilityGuarantee && (
-              <div className="flex items-start gap-3 rounded-none border border-accent/25 bg-accent/5 px-4 py-3.5">
+              <div data-scroll="rise" className="flex items-start gap-3 rounded-none border border-accent/25 bg-accent/5 px-4 py-3.5">
                 <span className="text-accent flex-shrink-0 mt-0.5">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
                 </span>
@@ -405,7 +405,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
 
             {/* How we guarantee freshness — genetics/process, no fabricated dates or lot numbers */}
             {showFreshnessBlock && (
-              <div className="rounded-none border border-ds-border overflow-hidden">
+              <div data-scroll="rise" className="rounded-none border border-ds-border overflow-hidden">
                 <div className="px-4 py-3 bg-elevated border-b border-ds-border">
                   <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-cream-muted">
                     {locale === 'es' ? 'Cómo garantizamos que llegue fresco' : 'How we guarantee it arrives fresh'}
@@ -435,7 +435,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
               </div>
             )}
             {product.category === 'substrate' && product.subcategory === 'Grain Bags' && (
-              <div className="rounded-none border border-ds-border overflow-hidden">
+              <div data-scroll="rise" className="rounded-none border border-ds-border overflow-hidden">
                 <div className="px-4 py-3 bg-elevated border-b border-ds-border">
                   <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-cream-muted">
                     {locale === 'es' ? 'Cómo garantizamos que llegue estéril' : 'How we guarantee it arrives sterile'}
@@ -472,7 +472,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
 
             {/* Grain Bag Specs */}
             {product.grainBagSpecs && (
-              <div className="rounded-none border border-ds-border overflow-hidden">
+              <div data-scroll="rise" className="rounded-none border border-ds-border overflow-hidden">
                 <div className="px-4 py-3 bg-elevated border-b border-ds-border">
                   <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-cream-muted">{product.subcategory === 'Grain Bags' ? 'Grain Bag Specs' : 'Substrate Specs'}</p>
                 </div>
@@ -507,7 +507,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
         {/* Key Benefits */}
         {product.keyBenefits && product.keyBenefits.length > 0 && (
           <div className="mt-16">
-            <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-cream-muted mb-6">Key Benefits</p>
+            <p data-scroll="rise" className="font-mono text-[11px] uppercase tracking-[0.25em] text-cream-muted mb-6">Key Benefits</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {product.keyBenefits.map((b, i) => (
                 <motion.div
@@ -539,7 +539,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
         )}
 
         {/* Tabs */}
-        <div className="mt-16">
+        <div data-scroll="rise" className="mt-16">
           <div className="border-b border-ds-border mb-8">
             <div className="flex gap-1 overflow-x-auto">
               {availableTabs.map((tab) => (
