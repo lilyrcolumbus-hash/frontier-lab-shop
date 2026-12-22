@@ -275,6 +275,7 @@
       "quantity": "Qty"
     },
     "browser": {
+      "comingSoon": "Coming soon.",
       "categories": {
         "culture-bank": "Culture Bank",
         "substrate": "Substrate",
@@ -298,6 +299,11 @@
           "eyebrow": "Stage 3 — ready now",
           "title": "Fruiting Blocks",
           "note": "Already colonized. Cut, mist, and harvest — no colonizing wait."
+        },
+        "other": {
+          "eyebrow": "More options",
+          "title": "More Substrate",
+          "note": "Ready-to-use bags and boxes that do not fit the stages above."
         }
       },
       "speciesFilter": "Filtered by species",
@@ -638,5 +644,10 @@
         }
       }
     }
+  },
+  "promoBar": {
+    "show": "on",
+    "text": "10% off your first order",
+    "cta": "Get your code"
   }
 }

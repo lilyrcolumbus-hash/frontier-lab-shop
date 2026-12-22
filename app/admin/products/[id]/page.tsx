@@ -1,3 +1,4 @@
+import type { Guide } from '@/lib/guide'
 import { notFound } from 'next/navigation'
 import { ProductForm } from '@/components/admin/ProductForm'
 import { prisma } from '@/lib/prisma'
@@ -19,6 +20,8 @@ export default async function EditProductPage({ params }: { params: { id: string
           descriptionEs: product.descriptionEs,
           category: product.category,
           subcategory: product.subcategory,
+          categoryId: product.categoryId ?? null,
+          subcategoryId: product.subcategoryId ?? null,
           price: product.price,
           compareAtPrice: product.compareAtPrice,
           images: product.images,
@@ -30,6 +33,31 @@ export default async function EditProductPage({ params }: { params: { id: string
           collectionIds: product.collections.map((c) => c.id),
           taxable: product.taxable,
           relatedProducts: product.relatedProducts ?? [],
+          howToUse: (product.howToUseSteps as string[] | null) ?? [],
+          guide: (product.guide as unknown as Guide | null) ?? null,
+          science: (product.scienceContent as { en?: string } | null)?.en ?? '',
+          keyBenefits: (product.keyBenefits as { icon: 'brain' | 'shield' | 'heart' | 'leaf' | 'activity' | 'zap' | 'sun' | 'droplet'; label: string; detail: string }[] | null) ?? [],
+          growing: {
+            difficulty: product.specsDifficulty ?? '',
+            colonizationTime: product.specsColonizationTime ?? '',
+            fruitingTempF: product.specsFruitingTempF ?? '',
+            fruitingTempC: product.specsFruitingTempC ?? '',
+            idealSubstrate: product.specsIdealSubstrate ?? '',
+            expectedYield: product.specsExpectedYield ?? '',
+            indoorOutdoor: product.specsIndoorOutdoor ?? '',
+          },
+          bag: {
+            bagSize: (product.grainBagSpecs as { bagSize?: string } | null)?.bagSize ?? '',
+            sterilization: (product.grainBagSpecs as { sterilization?: string } | null)?.sterilization ?? '',
+            moisture: (product.grainBagSpecs as { moisture?: string } | null)?.moisture ?? '',
+            colonizationEstimate: (product.grainBagSpecs as { colonizationEstimate?: string } | null)?.colonizationEstimate ?? '',
+            recommendedInoculation: (product.grainBagSpecs as { recommendedInoculation?: string } | null)?.recommendedInoculation ?? '',
+            shelfLife: (product.grainBagSpecs as { shelfLife?: string } | null)?.shelfLife ?? '',
+          },
+          faqs: ((product.faqs as { q: { en: string }; a: { en: string } }[] | null) ?? []).map((faq) => ({
+            question: faq.q.en,
+            answer: faq.a.en,
+          })),
           metaTitle: product.metaTitle ?? '',
           metaDescription: product.metaDescription ?? '',
           variants: product.variants.map((v) => ({

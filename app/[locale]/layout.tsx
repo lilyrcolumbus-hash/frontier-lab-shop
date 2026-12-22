@@ -3,15 +3,19 @@ import { IS_DEMO, SHOW_TOP_NOTICE, DEMO_BANNER_HEIGHT } from '@/lib/site-mode'
 import type { Metadata } from 'next'
 import { StoreTheme } from '@/components/StoreTheme'
 import { NextIntlClientProvider } from 'next-intl'
-import { getMessages, setRequestLocale } from 'next-intl/server'
+import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import { locales, type Locale } from '@/i18n'
 import { AuthProvider } from '@/components/providers/AuthProvider'
+import { ReferralCapture } from '@/components/providers/ReferralCapture'
+import { EmailPopup } from '@/components/marketing/EmailPopup'
+import { PromoBar } from '@/components/marketing/PromoBar'
 import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
 import { GlowCursor } from '@/components/ui/GlowCursor'
 import { PageTransition } from '@/components/ui/PageTransition'
 import { SmoothScroll } from '@/components/ui/SmoothScroll'
+import { getShopCategoryTree, shopMenuFrom } from '@/lib/shop-categories'
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }))
@@ -44,7 +48,13 @@ export default async function LocaleLayout({
   setRequestLocale(locale)
   const messages = await getMessages()
   const testPayments = isStripeTestMode()
+  // The fixed 10% bar: on unless admin > Content sets promoBar.show to "off". Not shown above the
+  // demo / store-closed notice, which already takes the top line.
+  const tPromo = await getTranslations('promoBar')
+  const promoBarOn = !SHOW_TOP_NOTICE && tPromo('show').trim().toLowerCase() !== 'off'
   const es = locale === 'es'
+  // The shop menu comes from the categories managed in /admin/categories.
+  const shopMenu = shopMenuFrom(await getShopCategoryTree(), es ? 'es' : 'en')
   // The notice text: demo wording on the demo site, "opening soon" on the real store while it is closed.
   const noticeShort = IS_DEMO
     ? testPayments
@@ -66,6 +76,8 @@ export default async function LocaleLayout({
   return (
     <NextIntlClientProvider locale={locale} messages={messages}>
       <StoreTheme />
+      <ReferralCapture />
+      <EmailPopup />
       <AuthProvider>
         <SmoothScroll>
           <GlowCursor />
@@ -85,9 +97,10 @@ export default async function LocaleLayout({
                 </span>
               </div>
             )}
-            <Header />
+            {promoBarOn && <PromoBar text={tPromo('text')} cta={tPromo('cta')} />}
+            <Header shopMenu={shopMenu} promoBar={promoBarOn} />
             <main className="flex-1">{children}</main>
-            <Footer />
+            <Footer shopMenu={shopMenu} />
           </div>
         </SmoothScroll>
       </AuthProvider>

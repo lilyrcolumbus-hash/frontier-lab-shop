@@ -5,6 +5,8 @@ import { moveInventory } from '@/lib/inventory'
 import { recordOrderEvent } from '@/lib/order-events'
 import { sendOrderConfirmation } from '@/lib/order-email'
 import { getCurrentStoreId } from '@/lib/current-store'
+import { calculateCommission, effectiveCommissionPercent, startOfMonth, toSheetSale } from '@/lib/partners'
+import { syncSaleToSheet } from '@/lib/partner-sheet'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2024-06-20' })
 
@@ -59,7 +61,16 @@ async function recordOrder(session: Stripe.Checkout.Session) {
     limit: 100,
   })
 
-  const shipping = session.shipping_details ?? session.customer_details
+  // Stripe moved shipping_details into collected_information in API version 2025-03-31.basil,
+  // and a webhook event follows the endpoint's own API version, not this file's. Read both places
+  // so the street, city and state are never lost. customer_details is only the billing fallback
+  // (often just a ZIP code and country), which is what reached the first order's email.
+  const collected = (
+    session as unknown as {
+      collected_information?: { shipping_details?: typeof session.shipping_details } | null
+    }
+  ).collected_information
+  const shipping = session.shipping_details ?? collected?.shipping_details ?? session.customer_details
   const address = shipping?.address
 
   const items = lineItems.data.map((item) => {
@@ -83,9 +94,29 @@ async function recordOrder(session: Stripe.Checkout.Session) {
     : null
   const storeId = variant?.storeId ?? (await getCurrentStoreId())
 
+  // Attribute the sale to a collaborator. The id comes from session metadata we set ourselves,
+  // but is re-checked against the database (same store, still exists) before it is used.
+  const partnerId = session.metadata?.partner_id
+  const partner = partnerId ? await prisma.partner.findUnique({ where: { id: partnerId } }) : null
+  const customerEmail = session.customer_details?.email?.toLowerCase()
+  // A partner buying through their own link earns nothing on it.
+  const validPartner =
+    partner && partner.storeId === storeId && partner.email.toLowerCase() !== customerEmail ? partner : null
+  // Tier: referred orders already recorded this month (refunded/cancelled ones don't count).
+  const ordersThisMonth = validPartner
+    ? await prisma.order.count({
+        where: { partnerId: validPartner.id, createdAt: { gte: startOfMonth() }, status: { notIn: ['cancelled', 'refunded'] } },
+      })
+    : 0
+  const appliedPercent = validPartner ? effectiveCommissionPercent(validPartner.commissionPercent, ordersThisMonth) : 0
+  const commissionAmount = validPartner
+    ? calculateCommission(session.amount_subtotal ?? 0, session.total_details?.amount_discount ?? 0, appliedPercent)
+    : null
+
   const order = await prisma.order.create({
     data: {
       storeId,
+      ...(validPartner ? { partnerId: validPartner.id, commissionAmount } : {}),
       email: session.customer_details?.email?.toLowerCase() ?? 'unknown@frontierlab.com',
       status: 'paid',
       subtotal: session.amount_subtotal ?? 0,
@@ -108,6 +139,17 @@ async function recordOrder(session: Stripe.Checkout.Session) {
   })
 
   await moveInventory(items, -1)
+
+  if (validPartner) {
+    await recordOrderEvent({
+      orderId: order.id,
+      storeId,
+      type: 'note',
+      message: `Sale from collaborator ${validPartner.name} (${validPartner.code}) — commission ${((commissionAmount ?? 0) / 100).toFixed(2)} USD (${appliedPercent}%)`,
+    })
+    // A Sheets failure is logged inside and never fails the order.
+    await syncSaleToSheet(toSheetSale(order, validPartner.code))
+  }
 
   await recordOrderEvent({
     orderId: order.id,

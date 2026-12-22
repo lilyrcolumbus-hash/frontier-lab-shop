@@ -275,6 +275,7 @@
       "quantity": "Cant"
     },
     "browser": {
+      "comingSoon": "Próximamente.",
       "categories": {
         "culture-bank": "Banco de Cultivos",
         "substrate": "Sustrato",
@@ -298,6 +299,11 @@
           "eyebrow": "Etapa 3 — listo ahora",
           "title": "Bloques de Fructificación",
           "note": "Ya están colonizados. Corta, rocía y cosecha: sin esperar la colonización."
+        },
+        "other": {
+          "eyebrow": "Más opciones",
+          "title": "Más Sustrato",
+          "note": "Bolsas y cajas listas para usar que no encajan en las etapas anteriores."
         }
       },
       "speciesFilter": "Filtrado por especie",
@@ -638,5 +644,10 @@
         }
       }
     }
+  },
+  "promoBar": {
+    "show": "on",
+    "text": "10% de descuento en tu primer pedido",
+    "cta": "Obtén tu código"
   }
 }

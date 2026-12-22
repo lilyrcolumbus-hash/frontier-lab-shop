@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
+import { Link as LocaleLink } from '@/navigation'
 import { motion, AnimatePresence, useMotionValue, useSpring } from 'framer-motion'
 import { useLocale, useTranslations } from 'next-intl'
 import { useCartStore } from '@/lib/cart-store'
@@ -23,6 +24,15 @@ export function ProductDetailClient({ product }: { product: Product }) {
   const [selectedVariant, setSelectedVariant] = useState(product.variants[0])
   const [quantity, setQuantity] = useState(1)
   const [activeTab, setActiveTab] = useState<typeof TABS[number]>('description')
+  // A tab only exists when the admin filled it in. Reviews has no source yet, so it stays hidden
+  // rather than promising reviews that are not there.
+  const availableTabs = TABS.filter((tab) => {
+    if (tab === 'howToUse') return (product.guide?.steps.length ?? 0) > 0 || (product.howToUseSteps?.length ?? 0) > 0
+    if (tab === 'science') return Boolean(product.scienceContent?.en || product.scienceContent?.es)
+    if (tab === 'faq') return (product.faqs?.length ?? 0) > 0
+    if (tab === 'reviews') return false
+    return true
+  })
   const [showSticky, setShowSticky] = useState(false)
   const [ripples, setRipples] = useState<{ id: number; x: number; y: number }[]>([])
   const ctaRef = useRef<HTMLDivElement>(null)
@@ -72,6 +82,11 @@ export function ProductDetailClient({ product }: { product: Product }) {
 
   const name = product.name[locale]
   const description = product.description[locale]
+  // Switched on or off per category in /admin/categories. The fallbacks are the old rules, for a product
+  // that arrives without them.
+  const showPacketContents = product.blocks?.packetContents ?? product.subcategory === 'Liquid Culture'
+  const showViabilityGuarantee = product.blocks?.viabilityGuarantee ?? product.category !== 'equipment'
+  const showFreshnessBlock = product.blocks?.freshness ?? product.category === 'spawn'
   const hasDiscount = product.compareAtPrice && product.compareAtPrice > selectedVariant.price
 
   return (
@@ -193,7 +208,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
             </div>
 
             {/* LC packet contents */}
-            {product.subcategory === 'Liquid Culture' && (
+            {showPacketContents && (
               <div className="rounded-none border border-ds-border overflow-hidden">
                 <div className="px-4 py-2.5 bg-elevated border-b border-ds-border">
                   <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-cream-muted">What&apos;s in the packet</p>
@@ -372,7 +387,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
             </div>
 
             {/* Viability guarantee — living/biological products only, matches /terms exactly */}
-            {product.category !== 'equipment' && (
+            {showViabilityGuarantee && (
               <div className="flex items-start gap-3 rounded-none border border-accent/25 bg-accent/5 px-4 py-3.5">
                 <span className="text-accent flex-shrink-0 mt-0.5">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
@@ -389,7 +404,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
             )}
 
             {/* How we guarantee freshness — genetics/process, no fabricated dates or lot numbers */}
-            {product.category === 'spawn' && (
+            {showFreshnessBlock && (
               <div className="rounded-none border border-ds-border overflow-hidden">
                 <div className="px-4 py-3 bg-elevated border-b border-ds-border">
                   <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-cream-muted">
@@ -527,7 +542,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
         <div className="mt-16">
           <div className="border-b border-ds-border mb-8">
             <div className="flex gap-1 overflow-x-auto">
-              {TABS.map((tab) => (
+              {availableTabs.map((tab) => (
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}
@@ -561,44 +576,44 @@ export function ProductDetailClient({ product }: { product: Product }) {
                 )}
                 {activeTab === 'howToUse' && (
                   <div className="space-y-3">
-                    {(product.howToUseSteps ?? [
-                      'Sterilize your substrate (hardwood sawdust bags work best).',
-                      'Allow substrate to cool to room temperature before inoculating.',
-                      'In a sterile environment, mix grain spawn into substrate at 10–20% rate.',
-                      'Seal bag and colonize at 70–75°F for 2–3 weeks until fully white.',
-                      'Introduce fruiting conditions: fresh air exchange + 85–95% humidity.',
-                      'Harvest mushrooms just as the veil begins to separate from the cap edges.',
-                    ]).map((step, i) => (
-                      <div key={i} className="flex gap-4 items-start">
-                        <span className="flex-shrink-0 w-6 h-6 rounded-full bg-accent/10 border border-accent/20 text-accent font-mono text-[10px] flex items-center justify-center mt-0.5">{i + 1}</span>
-                        <p className="text-cream-muted leading-relaxed">{step}</p>
-                      </div>
-                    ))}
+                    {/* A guide, when the product has one, replaces the plain list and links to the full page. */}
+                    {product.guide && product.guide.steps.length > 0
+                      ? (
+                        <>
+                          {product.guide.steps.map((step, i) => (
+                            <div key={i} className="flex gap-4 items-start">
+                              <span className="flex-shrink-0 w-6 h-6 rounded-full bg-accent/10 border border-accent/20 text-accent font-mono text-[10px] flex items-center justify-center mt-0.5">{i + 1}</span>
+                              <p className="text-cream-muted leading-relaxed"><span className="font-semibold text-cream">{step.title}</span>{step.text ? `. ${step.text}` : ''}</p>
+                            </div>
+                          ))}
+                          <LocaleLink href={`/guide/${product.guide.slug}`} className="inline-block pt-2 font-semibold text-accent underline">
+                            View the full guide with photos and videos
+                          </LocaleLink>
+                        </>
+                      )
+                      : (product.howToUseSteps ?? []).map((step, i) => (
+                        <div key={i} className="flex gap-4 items-start">
+                          <span className="flex-shrink-0 w-6 h-6 rounded-full bg-accent/10 border border-accent/20 text-accent font-mono text-[10px] flex items-center justify-center mt-0.5">{i + 1}</span>
+                          <p className="text-cream-muted leading-relaxed">{step}</p>
+                        </div>
+                      ))}
                   </div>
                 )}
                 {activeTab === 'science' && (
                   <div className="space-y-4 text-cream-muted">
-                    {product.scienceContent ? (
-                      product.scienceContent[locale].split('\n\n').map((para, i) => (
-                        <p key={i} className="leading-relaxed">{para}</p>
-                      ))
-                    ) : (
-                      <p>Detailed scientific research available soon.</p>
-                    )}
+                    {product.scienceContent?.[locale]?.split('\n\n').map((para, i) => (
+                      <p key={i} className="leading-relaxed">{para}</p>
+                    ))}
                   </div>
                 )}
                 {activeTab === 'faq' && (
                   <div className="space-y-6">
-                    {product.faqs && product.faqs.length > 0 ? (
-                      product.faqs.map((faq, i) => (
-                        <div key={i} className="border-b border-ds-border pb-5 last:border-b-0 last:pb-0">
-                          <p className="text-cream font-medium mb-2">{faq.q[locale]}</p>
-                          <p className="text-cream-muted leading-relaxed text-sm">{faq.a[locale]}</p>
-                        </div>
-                      ))
-                    ) : (
-                      <p className="text-cream-muted">{locale === 'es' ? 'Preguntas frecuentes próximamente.' : 'FAQ coming soon.'}</p>
-                    )}
+                    {(product.faqs ?? []).map((faq, i) => (
+                      <div key={i} className="border-b border-ds-border pb-5 last:border-b-0 last:pb-0">
+                        <p className="text-cream font-medium mb-2">{faq.q[locale]}</p>
+                        <p className="text-cream-muted leading-relaxed text-sm">{faq.a[locale]}</p>
+                      </div>
+                    ))}
                   </div>
                 )}
                 {activeTab === 'reviews' && (

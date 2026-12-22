@@ -1,8 +1,11 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
+import { contentUpdate, productContentFields } from '@/lib/product-content'
+import { guideSlugTaken } from '@/lib/guide-server'
 import { prisma } from '@/lib/prisma'
 import { withStoreAdmin } from '@/lib/with-store-admin'
 import { syncAutomaticCollectionsForStore } from '@/lib/collection-rules'
+import { CategoryError, resolveProductCategory } from '@/lib/category-links'
 
 const variantSchema = z.object({
   id: z.string().optional(),
@@ -15,13 +18,16 @@ const variantSchema = z.object({
 })
 
 const createProductSchema = z.object({
-  slug: z.string().trim().min(1).max(200),
+  slug: z.string().trim().min(1).max(200).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must be lowercase letters, numbers and hyphens'),
   nameEn: z.string().trim().min(1).max(200),
   nameEs: z.string().trim().min(1).max(200),
   descriptionEn: z.string().trim().min(1),
   descriptionEs: z.string().trim().min(1),
-  category: z.enum(['kit', 'spawn', 'substrate', 'equipment', 'wellness', 'bundle']),
-  subcategory: z.string().trim().min(1).max(100),
+  // The admin form sends the ids it picked; MCP and the CSV import still send plain text. See lib/category-links.ts.
+  categoryId: z.string().optional().nullable(),
+  subcategoryId: z.string().optional().nullable(),
+  category: z.string().trim().max(100).optional(),
+  subcategory: z.string().trim().max(100).optional(),
   price: z.coerce.number().int().min(0),
   compareAtPrice: z.coerce.number().int().min(0).optional().nullable(),
   images: z.array(z.string()).default([]),
@@ -31,6 +37,7 @@ const createProductSchema = z.object({
   tags: z.array(z.string()).default([]),
   collectionIds: z.array(z.string()).default([]),
   relatedProducts: z.array(z.string()).default([]),
+  ...productContentFields,
   metaTitle: z.string().trim().max(70).optional().nullable(),
   metaDescription: z.string().trim().max(160).optional().nullable(),
   taxable: z.coerce.boolean().default(true),
@@ -59,7 +66,19 @@ export const POST = withStoreAdmin(async (req, { store }) => {
     return NextResponse.json({ error: 'A product with this slug already exists' }, { status: 409 })
   }
 
-  const { variants, collectionIds, ...productData } = parsed.data
+  if (parsed.data.guide && (await guideSlugTaken(parsed.data.guide.slug))) {
+    return NextResponse.json({ error: 'Another product already uses this guide address' }, { status: 409 })
+  }
+
+  let links
+  try {
+    links = await resolveProductCategory(store.id, parsed.data)
+  } catch (error) {
+    if (error instanceof CategoryError) return NextResponse.json({ error: error.message }, { status: 400 })
+    throw error
+  }
+
+  const { variants, collectionIds, howToUse, science, faqs, keyBenefits, growing, bag, guide, categoryId: _categoryId, subcategoryId: _subcategoryId, category: _category, subcategory: _subcategory, ...productData } = parsed.data
 
   // Only connect collections that actually belong to this store — an id from another tenant
   // must silently not link, not error, so a guessed id can't leak a cross-tenant association.
@@ -70,6 +89,8 @@ export const POST = withStoreAdmin(async (req, { store }) => {
   const product = await prisma.product.create({
     data: {
       ...productData,
+      ...links,
+      ...contentUpdate({ howToUse, science, faqs, keyBenefits, growing, bag, guide }),
       storeId: store.id,
       price: parsed.data.price,
       variants: {

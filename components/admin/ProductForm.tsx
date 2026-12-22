@@ -2,7 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { ImageViewer } from '@/components/admin/ImageViewer'
 import { Input } from '@/components/ui/Input'
+import { GuideEditor } from '@/components/admin/GuideEditor'
+import type { Guide } from '@/lib/guide'
 import { Button } from '@/components/ui/Button'
 import { SITE_URL } from '@/lib/site-url'
 
@@ -14,6 +17,9 @@ export interface ProductFormValues {
   descriptionEs: string
   category: string
   subcategory: string
+  /** The ids picked in the Category and Subcategory lists (managed in /admin/categories). */
+  categoryId?: string | null
+  subcategoryId?: string | null
   price: number
   compareAtPrice?: number | null
   images: string[]
@@ -26,6 +32,35 @@ export interface ProductFormValues {
   taxable: boolean
   /** Slugs of other products shown as "You'll Also Need" on the storefront. */
   relatedProducts: string[]
+  /** Short selling points shown as cards above the tabs. */
+  keyBenefits: { icon: 'brain' | 'shield' | 'heart' | 'leaf' | 'activity' | 'zap' | 'sun' | 'droplet'; label: string; detail: string }[]
+  /** "Growing details" block. Leave every box empty to hide it. */
+  growing: {
+    difficulty: string
+    colonizationTime: string
+    fruitingTempF: string
+    fruitingTempC: string
+    idealSubstrate: string
+    expectedYield: string
+    indoorOutdoor: string
+  }
+  /** "Bag details" block for substrate and grain products. Leave every box empty to hide it. */
+  bag: {
+    bagSize: string
+    sterilization: string
+    moisture: string
+    colonizationEstimate: string
+    recommendedInoculation: string
+    shelfLife: string
+  }
+  /** One step per line. Empty means the product page has no "How to use" tab. */
+  howToUse: string[]
+  /** The step-by-step guide behind the QR code on the label. Null means the product has none. */
+  guide: Guide | null
+  /** Science text for the "Science" tab. Empty hides the tab. */
+  science: string
+  /** Question and answer pairs for the "FAQ" tab. None hides the tab. */
+  faqs: { question: string; answer: string }[]
   /** Search-engine overrides. Empty means the product name and description are used. */
   metaTitle: string
   metaDescription: string
@@ -53,6 +88,7 @@ interface AvailableProduct {
   id: string
   slug: string
   nameEn: string
+  guide?: Guide | null
 }
 
 /** Profit and margin for one variant. Cost is per unit and never shown to shoppers. */
@@ -64,7 +100,43 @@ function marginLabel(priceCents: number, cost: string): string {
   return `$${(profit / 100).toFixed(2)} · ${Math.round((profit / priceCents) * 100)}%`
 }
 
-const CATEGORIES = ['kit', 'spawn', 'substrate', 'equipment', 'wellness', 'bundle']
+/**
+ * What gets sent to the server. A guide nobody filled in is sent as null, so the product has no guide.
+ * A guide with steps replaces the old plain "How to use" list, so that list is cleared and the two never disagree.
+ */
+function prepareValues(values: ProductFormValues): ProductFormValues {
+  const guide = values.guide
+  const hasContent = Boolean(guide && (guide.steps.length > 0 || guide.needs.length > 0 || guide.intro.trim()))
+  return {
+    ...values,
+    guide: hasContent ? guide : null,
+    howToUse: guide && guide.steps.length > 0 ? [] : values.howToUse,
+  }
+}
+
+const FAQ_SUGGESTIONS = [
+  'What is included?',
+  'How long does it last?',
+  'How should I store it?',
+  'What if it arrives damaged or contaminated?',
+  'How do I know it is working?',
+]
+
+function moveItem<T>(list: T[], index: number, direction: -1 | 1): T[] {
+  const target = index + direction
+  if (target < 0 || target >= list.length) return list
+  const copy = [...list]
+  ;[copy[index], copy[target]] = [copy[target], copy[index]]
+  return copy
+}
+
+interface AdminCategoryOption {
+  id: string
+  slug: string
+  nameEn: string
+  parentId: string | null
+}
+
 const STATUSES = ['draft', 'active', 'archived'] as const
 
 export function ProductForm({
@@ -75,7 +147,10 @@ export function ProductForm({
   productId?: string
 }) {
   const router = useRouter()
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const replaceInputRef = useRef<HTMLInputElement>(null)
+  const replaceIndexRef = useRef<number | null>(null)
 
   const [values, setValues] = useState<ProductFormValues>(initial)
   const [error, setError] = useState('')
@@ -83,6 +158,7 @@ export function ProductForm({
   const [uploading, setUploading] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [availableCollections, setAvailableCollections] = useState<AvailableCollection[]>([])
+  const [categoryOptions, setCategoryOptions] = useState<AdminCategoryOption[]>([])
   const [availableProducts, setAvailableProducts] = useState<AvailableProduct[]>([])
   const [relatedQuery, setRelatedQuery] = useState('')
 
@@ -104,11 +180,26 @@ export function ProductForm({
       .then((data) => setAvailableCollections(data.collections ?? []))
       .catch(() => setAvailableCollections([]))
 
+    fetch('/api/admin/categories')
+      .then((r) => r.json())
+      .then((data) => setCategoryOptions(data.categories ?? []))
+      .catch(() => setCategoryOptions([]))
+
     fetch('/api/admin/products')
       .then((r) => r.json())
       .then((data) => setAvailableProducts(data.products ?? []))
       .catch(() => setAvailableProducts([]))
   }, [])
+
+  const topCategories = categoryOptions.filter((c) => c.parentId === null)
+  // A product saved before categories were editable has only the old text; match it by slug.
+  const selectedCategory =
+    topCategories.find((c) => c.id === values.categoryId) ??
+    topCategories.find((c) => c.slug === (values.category === 'spawn' ? 'culture-bank' : values.category))
+  const subcategoryOptions = selectedCategory ? categoryOptions.filter((c) => c.parentId === selectedCategory.id) : []
+  const selectedSubcategory =
+    subcategoryOptions.find((c) => c.id === values.subcategoryId) ??
+    subcategoryOptions.find((c) => c.nameEn.toLowerCase() === values.subcategory.toLowerCase())
 
   const toggleRelated = (slug: string) => {
     update(
@@ -135,7 +226,7 @@ export function ProductForm({
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...values, status: 'active' }),
+        body: JSON.stringify({ ...prepareValues(values), status: 'active' }),
       })
       // A gateway timeout answers with HTML, not JSON — parsing it unguarded used to throw and
       // leave the button stuck on "Saving…" with nothing said.
@@ -153,12 +244,28 @@ export function ProductForm({
     }
   }
 
-  const handleUpload = async (files: FileList) => {
+  const handleUpload = async (files: FileList, replaceIndex?: number) => {
     setUploading(true)
     setError('')
     const uploaded: string[] = []
 
-    for (const file of Array.from(files)) {
+    for (const original of Array.from(files)) {
+      // iPhone photos are HEIC, which browsers cannot show and the server rejects. Convert them
+      // to JPEG here, in the browser, before uploading. Chrome reports an empty type for HEIC,
+      // so the file name is checked too.
+      let file = original
+      if (/\.(heic|heif)$/i.test(original.name) || /image\/hei[cf]/i.test(original.type)) {
+        try {
+          const { default: heic2any } = await import('heic2any')
+          const converted = await heic2any({ blob: original, toType: 'image/jpeg', quality: 0.9 })
+          const blob = Array.isArray(converted) ? converted[0] : converted
+          file = new File([blob], original.name.replace(/\.(heic|heif)$/i, '.jpg'), { type: 'image/jpeg' })
+        } catch {
+          setError(`Could not convert ${original.name} to JPEG. Export it as JPEG and try again.`)
+          break
+        }
+      }
+
       const formData = new FormData()
       formData.append('file', file)
       const res = await fetch('/api/admin/upload', { method: 'POST', body: formData })
@@ -170,8 +277,26 @@ export function ProductForm({
       uploaded.push(data.url)
     }
 
+    // For an existing product, attach the photos right away instead of waiting for "Save
+    // changes", so closing or reloading the page cannot lose them.
+    if (uploaded.length && productId) {
+      try {
+        const attach = await fetch(`/api/admin/products/${productId}/images`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ urls: uploaded }),
+        })
+        if (!attach.ok) throw new Error('attach failed')
+      } catch {
+        setError('Photos uploaded but not saved to the product yet. Press "Save changes" to keep them.')
+      }
+    }
+
     setUploading(false)
-    if (uploaded.length) {
+    if (uploaded.length && replaceIndex !== undefined) {
+      // Replace keeps the photo's place in the order and its alt text. The old file is simply no longer listed.
+      setValues((v) => ({ ...v, images: v.images.map((img, i) => (i === replaceIndex ? uploaded[0] : img)) }))
+    } else if (uploaded.length) {
       setValues((v) => ({
         ...v,
         images: [...v.images, ...uploaded],
@@ -237,7 +362,7 @@ export function ProductForm({
         method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          ...values,
+          ...prepareValues(values),
           nameEs: values.nameEs || values.nameEn,
           descriptionEs: values.descriptionEs || values.descriptionEn,
           variants: values.variants.map((v) => ({
@@ -296,6 +421,10 @@ export function ProductForm({
 
       <div>
         <label className="block text-sm font-medium text-cream-muted mb-1.5">Description</label>
+        <p className="text-xs text-cream-muted/70 mb-2">
+          Cover: what it is, what is inside, who it is for, the result the customer gets, and anything they must know before buying.
+          Leave a blank line between paragraphs.
+        </p>
         <textarea
           className="w-full bg-surface border border-ds-border rounded-none px-4 py-3 text-cream text-sm min-h-32"
           value={values.descriptionEn}
@@ -304,22 +433,47 @@ export function ProductForm({
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label className="block text-sm font-medium text-cream-muted mb-1.5">Category</label>
-          <select
-            className="w-full bg-surface border border-ds-border rounded-none px-4 py-3 text-cream text-sm"
-            value={values.category}
-            onChange={(e) => update('category', e.target.value)}
-          >
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
+      <div>
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-cream-muted mb-1.5">Category</label>
+            <select
+              className="w-full bg-surface border border-ds-border rounded-none px-4 py-3 text-cream text-sm"
+              value={selectedCategory?.id ?? ''}
+              onChange={(e) => {
+                const top = topCategories.find((c) => c.id === e.target.value)
+                // Changing the category clears the subcategory: it belonged to the previous one.
+                setValues((v) => ({ ...v, categoryId: top?.id ?? null, category: top?.slug ?? '', subcategoryId: null, subcategory: '' }))
+              }}
+              required
+            >
+              <option value="">Choose a category…</option>
+              {topCategories.map((c) => (
+                <option key={c.id} value={c.id}>{c.nameEn}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-cream-muted mb-1.5">Subcategory</label>
+            <select
+              className="w-full bg-surface border border-ds-border rounded-none px-4 py-3 text-cream text-sm disabled:opacity-50"
+              value={selectedSubcategory?.id ?? ''}
+              disabled={!selectedCategory || subcategoryOptions.length === 0}
+              onChange={(e) => {
+                const sub = subcategoryOptions.find((c) => c.id === e.target.value)
+                setValues((v) => ({ ...v, subcategoryId: sub?.id ?? null, subcategory: sub?.nameEn ?? '' }))
+              }}
+            >
+              <option value="">{!selectedCategory ? 'Choose a category first' : subcategoryOptions.length === 0 ? 'No subcategories' : 'None'}</option>
+              {subcategoryOptions.map((c) => (
+                <option key={c.id} value={c.id}>{c.nameEn}</option>
+              ))}
+            </select>
+          </div>
         </div>
-        <Input label="Subcategory" value={values.subcategory} onChange={(e) => update('subcategory', e.target.value)} required />
+        <p className="text-xs text-cream-muted mt-2">
+          These lists come from <a href="/admin/categories" className="underline hover:text-cream">Categories</a>, where you create new ones. The shop menu and tabs use them.
+        </p>
       </div>
 
       <div className="grid grid-cols-2 gap-4">
@@ -433,15 +587,24 @@ export function ProductForm({
         <div className="space-y-3 mb-3">
           {values.images.map((img, i) => (
             <div key={img} className="flex items-start gap-3 p-3 rounded-none border border-ds-border bg-surface">
-              <div className="relative w-20 h-20 rounded-none overflow-hidden border border-ds-border flex-shrink-0">
+              <button
+                type="button"
+                onClick={() => setViewerIndex(i)}
+                aria-label={`View photo ${i + 1} larger`}
+                title="Click to view larger"
+                className="group relative w-20 h-20 rounded-none overflow-hidden border border-ds-border flex-shrink-0 cursor-zoom-in"
+              >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={img} alt={values.imageAlts[i] || ''} className="w-full h-full object-cover" />
+                <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-white text-[11px] opacity-0 group-hover:opacity-100 transition-opacity">
+                  View
+                </span>
                 {i === 0 && (
                   <span className="absolute bottom-0 inset-x-0 bg-bg/80 text-[10px] text-cream text-center py-0.5">
                     Main
                   </span>
                 )}
-              </div>
+              </button>
 
               <div className="flex-1 min-w-0">
                 <Input
@@ -453,6 +616,13 @@ export function ProductForm({
               </div>
 
               <div className="flex flex-col gap-1 pt-6">
+                <button
+                  type="button"
+                  onClick={() => setViewerIndex(i)}
+                  className="px-2 py-1 rounded-none border border-ds-border text-xs text-cream hover:bg-surface"
+                >
+                  View
+                </button>
                 <button
                   type="button"
                   onClick={() => moveImage(i, -1)}
@@ -473,10 +643,19 @@ export function ProductForm({
                 </button>
                 <button
                   type="button"
+                  disabled={uploading}
+                  onClick={() => { replaceIndexRef.current = i; replaceInputRef.current?.click() }}
+                  className="px-2 py-1 rounded-none border border-ds-border text-xs text-cream hover:bg-surface disabled:opacity-30"
+                >
+                  Replace
+                </button>
+                <button
+                  type="button"
                   onClick={() => removeImage(i)}
+                  aria-label="Remove image"
                   className="px-2 py-1 rounded-none border border-ds-border text-xs text-error hover:bg-error/10"
                 >
-                  ✕
+                  Remove
                 </button>
               </div>
             </div>
@@ -486,7 +665,7 @@ export function ProductForm({
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/*"
+          accept="image/*,.heic,.heif"
           multiple
           className="hidden"
           onChange={(e) => {
@@ -494,10 +673,33 @@ export function ProductForm({
             e.target.value = ''
           }}
         />
+        <input
+          ref={replaceInputRef}
+          type="file"
+          accept="image/*,.heic,.heif"
+          className="hidden"
+          onChange={(e) => {
+            const index = replaceIndexRef.current
+            if (e.target.files?.length && index !== null) handleUpload(e.target.files, index)
+            replaceIndexRef.current = null
+            e.target.value = ''
+          }}
+        />
         <Button type="button" variant="outline" size="sm" isLoading={uploading} onClick={() => fileInputRef.current?.click()}>
           Upload images
         </Button>
       </div>
+
+      {viewerIndex !== null && values.images[viewerIndex] !== undefined && (
+        <ImageViewer
+          images={values.images}
+          alts={values.imageAlts}
+          index={viewerIndex}
+          onIndexChange={setViewerIndex}
+          onAltChange={setAlt}
+          onClose={() => setViewerIndex(null)}
+        />
+      )}
 
       <div className="flex items-center gap-6">
         <label className="flex items-center gap-2 text-sm text-cream-muted cursor-pointer">
@@ -539,6 +741,164 @@ export function ProductForm({
             ))}
           </div>
         )}
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-cream-muted mb-1.5">Key benefits</label>
+        <p className="text-xs text-cream-muted/70 mb-2">
+          Up to four short selling points shown as cards on the product page. A label (2 to 4 words) and one sentence that is true for this product.
+        </p>
+        <div className="space-y-3">
+          {values.keyBenefits.map((benefit, index) => (
+            <div key={index} className="grid gap-2 border border-ds-border bg-surface p-3 sm:grid-cols-[120px_1fr]">
+              <select
+                className="bg-bg border border-ds-border rounded-none px-3 py-2 text-cream text-sm"
+                value={benefit.icon}
+                onChange={(e) =>
+                  update('keyBenefits', values.keyBenefits.map((item, i) => (i === index ? { ...item, icon: e.target.value as typeof benefit.icon } : item)))
+                }
+              >
+                {['brain', 'shield', 'heart', 'leaf', 'activity', 'zap', 'sun', 'droplet'].map((icon) => (
+                  <option key={icon} value={icon}>{icon}</option>
+                ))}
+              </select>
+              <div className="space-y-2">
+                <input
+                  className="w-full bg-bg border border-ds-border rounded-none px-3 py-2 text-cream text-sm"
+                  placeholder="Label"
+                  value={benefit.label}
+                  onChange={(e) => update('keyBenefits', values.keyBenefits.map((item, i) => (i === index ? { ...item, label: e.target.value } : item)))}
+                />
+                <textarea
+                  className="w-full bg-bg border border-ds-border rounded-none px-3 py-2 text-cream text-sm min-h-16"
+                  placeholder="One sentence"
+                  value={benefit.detail}
+                  onChange={(e) => update('keyBenefits', values.keyBenefits.map((item, i) => (i === index ? { ...item, detail: e.target.value } : item)))}
+                />
+                <button type="button" className="text-xs text-error" onClick={() => update('keyBenefits', values.keyBenefits.filter((_, i) => i !== index))}>
+                  Remove
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+        {values.keyBenefits.length < 8 && (
+          <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => update('keyBenefits', [...values.keyBenefits, { icon: 'leaf', label: '', detail: '' }])}>
+            Add benefit
+          </Button>
+        )}
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-cream-muted mb-1.5">Growing details</label>
+        <p className="text-xs text-cream-muted/70 mb-2">
+          The &quot;at a glance&quot; block for products that are grown. Leave every box empty and the block does not appear.
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label className="text-xs text-cream-muted">Difficulty
+            <select className="mt-1 w-full bg-surface border border-ds-border rounded-none px-3 py-2 text-cream text-sm" value={values.growing.difficulty} onChange={(e) => update('growing', { ...values.growing, difficulty: e.target.value })}>
+              <option value="">Not set</option><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option>
+            </select>
+          </label>
+          <label className="text-xs text-cream-muted">Indoor or outdoor
+            <select className="mt-1 w-full bg-surface border border-ds-border rounded-none px-3 py-2 text-cream text-sm" value={values.growing.indoorOutdoor} onChange={(e) => update('growing', { ...values.growing, indoorOutdoor: e.target.value })}>
+              <option value="">Not set</option><option value="indoor">Indoor</option><option value="outdoor">Outdoor</option><option value="both">Both</option>
+            </select>
+          </label>
+          <Input label="Colonization time" placeholder="e.g. 2 to 3 weeks" value={values.growing.colonizationTime} onChange={(e) => update('growing', { ...values.growing, colonizationTime: e.target.value })} />
+          <Input label="Expected yield" placeholder="Only what you have measured" value={values.growing.expectedYield} onChange={(e) => update('growing', { ...values.growing, expectedYield: e.target.value })} />
+          <Input label="Fruiting temperature (°F)" placeholder="e.g. 60 to 75" value={values.growing.fruitingTempF} onChange={(e) => update('growing', { ...values.growing, fruitingTempF: e.target.value })} />
+          <Input label="Fruiting temperature (°C)" placeholder="e.g. 15 to 24" value={values.growing.fruitingTempC} onChange={(e) => update('growing', { ...values.growing, fruitingTempC: e.target.value })} />
+          <Input label="Ideal substrate" placeholder="What it grows on" value={values.growing.idealSubstrate} onChange={(e) => update('growing', { ...values.growing, idealSubstrate: e.target.value })} />
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-cream-muted mb-1.5">Bag details</label>
+        <p className="text-xs text-cream-muted/70 mb-2">
+          For bags of grain or substrate. Leave every box empty and the block does not appear.
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Input label="Bag size" placeholder="e.g. 3 lb" value={values.bag.bagSize} onChange={(e) => update('bag', { ...values.bag, bagSize: e.target.value })} />
+          <Input label="Sterilization" placeholder="How it is sterilized" value={values.bag.sterilization} onChange={(e) => update('bag', { ...values.bag, sterilization: e.target.value })} />
+          <Input label="Moisture" value={values.bag.moisture} onChange={(e) => update('bag', { ...values.bag, moisture: e.target.value })} />
+          <Input label="Colonization estimate" value={values.bag.colonizationEstimate} onChange={(e) => update('bag', { ...values.bag, colonizationEstimate: e.target.value })} />
+          <Input label="Recommended inoculation" value={values.bag.recommendedInoculation} onChange={(e) => update('bag', { ...values.bag, recommendedInoculation: e.target.value })} />
+          <Input label="Shelf life" value={values.bag.shelfLife} onChange={(e) => update('bag', { ...values.bag, shelfLife: e.target.value })} />
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-cream-muted mb-1.5">How to use: instructions guide</label>
+        <p className="text-xs text-cream-muted/70 mb-3">
+          Step-by-step instructions with photos and videos. They show in the &quot;How To Use&quot; tab and on the guide page that the QR code on the label opens.
+          Write only what is true for this product. Leave it empty and the tab does not appear.
+        </p>
+        <GuideEditor
+          guide={values.guide}
+          onChange={(guide) => update('guide', guide)}
+          suggestedSlug={values.slug || values.nameEn}
+          products={availableProducts}
+          productId={productId}
+        />
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-cream-muted mb-1.5">Science</label>
+        <p className="text-xs text-cream-muted/70 mb-2">
+          Shown in the &quot;Science&quot; tab. Say what the research shows: the compound or process, the effect, and where it comes
+          from. Only claims you can back up. Leave a blank line between paragraphs. Empty means the tab does not appear.
+        </p>
+        <textarea
+          className="w-full bg-surface border border-ds-border rounded-none px-4 py-3 text-cream text-sm min-h-32"
+          value={values.science}
+          onChange={(e) => update('science', e.target.value)}
+        />
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-cream-muted mb-1.5">FAQ</label>
+        <p className="text-xs text-cream-muted/70 mb-2">Shown in the &quot;FAQ&quot; tab. No questions means the tab does not appear.</p>
+        <div className="flex flex-wrap gap-2 mb-3">
+          {FAQ_SUGGESTIONS.map((question) => (
+            <button
+              key={question}
+              type="button"
+              className="border border-ds-border bg-surface px-3 py-1.5 text-xs text-cream-muted hover:text-cream"
+              onClick={() => update('faqs', [...values.faqs, { question, answer: '' }])}
+            >
+              + {question}
+            </button>
+          ))}
+        </div>
+        <div className="space-y-3">
+          {values.faqs.map((faq, index) => (
+            <div key={index} className="border border-ds-border bg-surface p-3 space-y-2">
+              <input
+                className="w-full bg-bg border border-ds-border rounded-none px-3 py-2 text-cream text-sm"
+                placeholder="Question"
+                value={faq.question}
+                onChange={(e) => update('faqs', values.faqs.map((item, i) => (i === index ? { ...item, question: e.target.value } : item)))}
+              />
+              <textarea
+                className="w-full bg-bg border border-ds-border rounded-none px-3 py-2 text-cream text-sm min-h-20"
+                placeholder="Answer"
+                value={faq.answer}
+                onChange={(e) => update('faqs', values.faqs.map((item, i) => (i === index ? { ...item, answer: e.target.value } : item)))}
+              />
+              <button
+                type="button"
+                className="text-xs text-error"
+                onClick={() => update('faqs', values.faqs.filter((_, i) => i !== index))}
+              >
+                Remove question
+              </button>
+            </div>
+          ))}
+        </div>
+        <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => update('faqs', [...values.faqs, { question: '', answer: '' }])}>
+          Add question
+        </Button>
       </div>
 
       <div>

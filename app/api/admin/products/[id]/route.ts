@@ -1,8 +1,11 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
+import { contentUpdate, productContentFields } from '@/lib/product-content'
+import { guideSlugTaken } from '@/lib/guide-server'
 import { prisma } from '@/lib/prisma'
 import { withStoreAdmin } from '@/lib/with-store-admin'
 import { syncAutomaticCollectionsForStore } from '@/lib/collection-rules'
+import { CategoryError, resolveProductCategory } from '@/lib/category-links'
 
 const variantSchema = z.object({
   id: z.string().optional(),
@@ -19,8 +22,10 @@ const updateProductSchema = z.object({
   nameEs: z.string().trim().min(1).max(200),
   descriptionEn: z.string().trim().min(1),
   descriptionEs: z.string().trim().min(1),
-  category: z.enum(['kit', 'spawn', 'substrate', 'equipment', 'wellness', 'bundle']),
-  subcategory: z.string().trim().min(1).max(100),
+  categoryId: z.string().optional().nullable(),
+  subcategoryId: z.string().optional().nullable(),
+  category: z.string().trim().max(100).optional(),
+  subcategory: z.string().trim().max(100).optional(),
   price: z.coerce.number().int().min(0),
   compareAtPrice: z.coerce.number().int().min(0).optional().nullable(),
   images: z.array(z.string()).default([]),
@@ -31,6 +36,7 @@ const updateProductSchema = z.object({
   status: z.enum(['draft', 'active', 'archived']).default('draft'),
   collectionIds: z.array(z.string()).default([]),
   relatedProducts: z.array(z.string()).default([]),
+  ...productContentFields,
   metaTitle: z.string().trim().max(70).optional().nullable(),
   metaDescription: z.string().trim().max(160).optional().nullable(),
   taxable: z.coerce.boolean().default(true),
@@ -56,7 +62,22 @@ export const PATCH = withStoreAdmin<{ params: { id: string } }>(async (req, { st
   const existing = await prisma.product.findUnique({ where: { id: params.id } })
   if (!existing || existing.storeId !== store.id) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
-  const { collectionIds, variants, ...updateData } = parsed.data
+  if (parsed.data.guide && (await guideSlugTaken(parsed.data.guide.slug, params.id))) {
+    return NextResponse.json({ error: 'Another product already uses this guide address' }, { status: 409 })
+  }
+
+  // The category only changes when the caller sent one; a partial update leaves it alone.
+  let links = {}
+  if (parsed.data.categoryId || parsed.data.category) {
+    try {
+      links = await resolveProductCategory(store.id, parsed.data)
+    } catch (error) {
+      if (error instanceof CategoryError) return NextResponse.json({ error: error.message }, { status: 400 })
+      throw error
+    }
+  }
+
+  const { collectionIds, variants, howToUse, science, faqs, keyBenefits, growing, bag, guide, categoryId: _categoryId, subcategoryId: _subcategoryId, category: _category, subcategory: _subcategory, ...updateData } = parsed.data
   const ownedCollections = collectionIds.length
     ? await prisma.collection.findMany({ where: { id: { in: collectionIds }, storeId: store.id }, select: { id: true } })
     : []
@@ -65,6 +86,8 @@ export const PATCH = withStoreAdmin<{ params: { id: string } }>(async (req, { st
     where: { id: params.id },
     data: {
       ...updateData,
+      ...links,
+      ...contentUpdate({ howToUse, science, faqs, keyBenefits, growing, bag, guide }, { scienceContent: existing.scienceContent, faqs: existing.faqs }),
       collections: { set: ownedCollections.map((c) => ({ id: c.id })) },
     },
     include: { variants: true, collections: true },
@@ -98,6 +121,14 @@ export const PATCH = withStoreAdmin<{ params: { id: string } }>(async (req, { st
         await prisma.productVariant.create({ data: { ...data, storeId: store.id, productId: params.id } })
       }
     }
+
+    // The shop shows "Out of stock" from the product's `inStock` flag, not from the counts, so
+    // the flag has to follow the counts or an inventory update never reaches the live site.
+    // Same rule as moveInventory: sold out only when every variant is at zero.
+    await prisma.product.update({
+      where: { id: params.id },
+      data: { inStock: variants.some((variant) => variant.stock > 0) },
+    })
   }
 
   // The category or tags may have just changed what an automatic collection holds.
