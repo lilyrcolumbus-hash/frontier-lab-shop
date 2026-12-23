@@ -149,10 +149,46 @@ export const syncPartnerToSheet = (partner: SheetPartner) =>
 export const syncSaleToSheet = (sale: SheetSale) =>
   safely(`sale ${sale.orderId}`, (config) => upsertRow(config, SALES_TAB, sale.orderId, saleRow(sale)))
 
-/** Rebuilds both tabs from the database (header row kept). Returns false if anything failed. */
+/**
+ * Deletes the data rows whose column A key is not in `keep` — rows for partners or orders that no
+ * longer exist in the database (for example, deleted straight in Supabase). Whole rows are removed
+ * (not cleared), so the rows below move up with their formats and no gaps are left. The header row
+ * is never touched. Rows are deleted bottom-up so the indexes stay right.
+ */
+async function removeRowsNotIn(config: SheetConfig, tab: string, keep: Set<string>): Promise<number> {
+  const keys = await readColumnA(config, tab)
+  const stale = keys
+    .map((key, index) => ({ key: key.trim(), index }))
+    .filter(({ key, index }) => index > 0 && key !== '' && !keep.has(key))
+    .map(({ index }) => index)
+  if (stale.length === 0) return 0
+
+  const meta = (await sheetsFetch(config, `?fields=${encodeURIComponent('sheets.properties(sheetId,title)')}`)) as unknown as {
+    sheets?: { properties?: { sheetId?: number; title?: string } }[]
+  }
+  const sheetId = meta.sheets?.find((s) => s.properties?.title === tab)?.properties?.sheetId
+  if (sheetId === undefined) throw new Error(`Tab "${tab}" not found in the sheet`)
+
+  const requests = stale
+    .sort((a, b) => b - a)
+    .map((index) => ({ deleteDimension: { range: { sheetId, dimension: 'ROWS', startIndex: index, endIndex: index + 1 } } }))
+  await sheetsFetch(config, ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests }) })
+  return stale.length
+}
+
+/**
+ * Makes both tabs match the database exactly (header row kept): every partner and sale is written,
+ * and rows for partners or sales that are gone from the database are deleted. Returns false if
+ * anything failed.
+ */
 export async function resyncSheet(partners: SheetPartner[], sales: SheetSale[]): Promise<boolean> {
   return safely('full resync', async (config) => {
     for (const partner of partners) await upsertRow(config, PARTNERS_TAB, partner.code, partnerRow(partner))
     for (const sale of sales) await upsertRow(config, SALES_TAB, sale.orderId, saleRow(sale))
+    const removedPartners = await removeRowsNotIn(config, PARTNERS_TAB, new Set(partners.map((p) => p.code)))
+    const removedSales = await removeRowsNotIn(config, SALES_TAB, new Set(sales.map((s) => s.orderId)))
+    if (removedPartners || removedSales) {
+      console.info(`[partner-sheet] full resync removed ${removedPartners} partner row(s) and ${removedSales} sale row(s)`)
+    }
   })
 }

@@ -29,7 +29,7 @@ export function partnerLinks(code: string): { home: string; shop: string } {
 // --- Mapping DB rows to sheet rows (kept here so routes and the webhook share one definition) ---
 import type { Order, Partner } from '@prisma/client'
 import type { SheetPartner, SheetSale } from '@/lib/partner-sheet'
-import { syncSaleToSheet } from '@/lib/partner-sheet'
+import { syncSaleToSheet, resyncSheet } from '@/lib/partner-sheet'
 
 export function toSheetPartner(partner: Partner): SheetPartner {
   return {
@@ -143,4 +143,21 @@ export async function syncOrderStatusToSheet(order: Order): Promise<void> {
   } catch (err) {
     console.error('[partner-sheet] order status sync failed', order.id, err)
   }
+}
+
+/**
+ * Rebuilds the partners Google Sheet from the database for one store: writes every partner and
+ * attributed sale, and removes sheet rows whose partner or order no longer exists. Used by the
+ * admin "Resync sheet" button and the daily cron, so a row deleted straight in Supabase also
+ * leaves the sheet. Returns the counts, or null when the sheet could not be updated.
+ */
+export async function resyncSheetFromDb(storeId: string): Promise<{ partners: number; sales: number } | null> {
+  const partners = await prisma.partner.findMany({ where: { storeId } })
+  const orders = await prisma.order.findMany({ where: { storeId, partnerId: { not: null } }, orderBy: { createdAt: 'asc' } })
+  const codeById = new Map(partners.map((p) => [p.id, p.code]))
+  const ok = await resyncSheet(
+    partners.map(toSheetPartner),
+    orders.map((o) => toSheetSale(o, codeById.get(o.partnerId ?? '') ?? ''))
+  )
+  return ok ? { partners: partners.length, sales: orders.length } : null
 }
