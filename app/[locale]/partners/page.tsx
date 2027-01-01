@@ -46,6 +46,36 @@ export default async function PartnersPage({ params }: { params: { locale: strin
     'PayPal fees come out of your payment.',
     'Please say clearly that your link is an affiliate link whenever you share it.',
   ]
+  // Program terms agreed with the owners (Jan 2027). Text only: nothing here changes how the program runs.
+  const programTerms = [
+    {
+      title: 'How long it lasts',
+      text: 'There is no fixed end date. Your partnership continues until you or Frontier Lab ends it.',
+    },
+    {
+      title: 'Your first 3 months',
+      text: 'There is no sales minimum during your first 3 months after approval.',
+    },
+    {
+      title: 'Staying active',
+      text: 'After your first 3 months, we ask for at least 10 referred orders every 3 months. If you miss it, we will let you know and give you one more month before your link is removed.',
+    },
+    {
+      title: 'Commission rates',
+      text: `${DEFAULT_PARTNER_COMMISSION}% for 0 to ${midTier.minOrders - 1} referred orders in a month, ${midTier.percent}% for ${midTier.minOrders} to ${topTier.minOrders - 1}, and ${topTier.percent}% for ${topTier.minOrders} or more.`,
+    },
+    ...(REF_LINK_DAYS
+      ? [{ title: 'Link window', text: `A sale counts as yours when the customer buys within ${REF_LINK_DAYS} days of clicking your link.` }]
+      : []),
+    {
+      title: 'Payment',
+      text: `Each commission becomes payable ${COMMISSION_HOLD_DAYS} days after the order. We pay once a month by PayPal.`,
+    },
+    {
+      title: 'Changes and ending',
+      text: "Frontier Lab may change commission rates or end the agreement with 30 days' notice. Frontier Lab may also close an account for misuse.",
+    },
+  ]
 
   return (
     <div className="pt-20 min-h-screen">
@@ -111,6 +141,22 @@ export default async function PartnersPage({ params }: { params: { locale: strin
               <li key={item}>{item}</li>
             ))}
           </ul>
+        </section>
+
+        <section data-scroll="rise" id="terms" className="scroll-mt-28">
+          <h2 className="font-heading font-medium text-2xl tracking-tight text-cream">Program terms</h2>
+          <p className="mt-2 text-sm text-cream-muted">The rules of the program in plain words, so you know what to expect before you apply.</p>
+          <dl className="mt-6 grid gap-4 sm:grid-cols-2">
+            {programTerms.map((term, index) => (
+              <div key={term.title} className="border border-ds-border p-5">
+                <dt className="flex items-baseline gap-3">
+                  <span className="font-mono text-xs text-amber">{String(index + 1).padStart(2, '0')}</span>
+                  <span className="font-semibold text-cream">{term.title}</span>
+                </dt>
+                <dd className="mt-2 text-sm text-cream-muted leading-relaxed">{term.text}</dd>
+              </div>
+            ))}
+          </dl>
         </section>
 
         <section data-scroll="rise" id="join" className="scroll-mt-28">
