@@ -101,3 +101,74 @@ export function sendPartnerRejected(input: { to: string; name: string }) {
 <p>Frontier Lab</p>`
   return send(input.to, subject, text, html)
 }
+
+// Dates in partner emails read like "February 5, 2027" (New York time, where the store is run).
+const longDay = (date: Date) =>
+  date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' })
+
+/** The sales-minimum warning: the partner has one more month before the link is turned off. */
+export function sendPartnerMinimumWarning(input: {
+  to: string
+  name: string
+  salesCount: number
+  minSales: number
+  windowMonths: number
+  deadline: Date
+  dashboardLink: string
+}) {
+  const subject = 'Your Frontier Lab partner link: one more month'
+  const orders = `${input.salesCount} referred ${input.salesCount === 1 ? 'order' : 'orders'}`
+  const text = [
+    `Hi ${input.name},`,
+    '',
+    'Thank you for being a Frontier Lab partner.',
+    `Our program terms ask for at least ${input.minSales} referred orders every ${input.windowMonths} months. In the last ${input.windowMonths} months, your link brought ${orders}. Refunded or cancelled orders do not count.`,
+    '',
+    `You have one more month, until ${longDay(input.deadline)}. If your link reaches ${input.minSales} orders in the last ${input.windowMonths} months by then, nothing changes. If not, your link will be turned off on that day.`,
+    '',
+    `Your private dashboard: ${input.dashboardLink}`,
+    '',
+    'Frontier Lab',
+  ].join('\n')
+  const html = `<p>Hi ${escapeHtml(input.name)},</p>
+<p>Thank you for being a Frontier Lab partner.</p>
+<p>Our program terms ask for at least ${input.minSales} referred orders every ${input.windowMonths} months. In the last ${input.windowMonths} months, your link brought <strong>${orders}</strong>. Refunded or cancelled orders do not count.</p>
+<p>You have <strong>one more month, until ${longDay(input.deadline)}</strong>. If your link reaches ${input.minSales} orders in the last ${input.windowMonths} months by then, nothing changes. If not, your link will be turned off on that day.</p>
+<p><strong>Your private dashboard:</strong><br><a href="${escapeHtml(input.dashboardLink)}">${escapeHtml(input.dashboardLink)}</a></p>
+<p>Frontier Lab</p>`
+  return send(input.to, subject, text, html)
+}
+
+/** Sent when the daily job turns a link off for missing the sales minimum. */
+export function sendPartnerLinkTurnedOff(input: {
+  to: string
+  name: string
+  salesCount: number
+  minSales: number
+  windowMonths: number
+  warnedAt: Date
+  dashboardLink: string
+}) {
+  const subject = 'Your Frontier Lab partner link is turned off'
+  const orders = `${input.salesCount} referred ${input.salesCount === 1 ? 'order' : 'orders'}`
+  const text = [
+    `Hi ${input.name},`,
+    '',
+    `We wrote to you on ${longDay(input.warnedAt)} about the partner sales minimum. Your link still has ${orders} in the last ${input.windowMonths} months, under the ${input.minSales} the program terms ask for, so we turned it off today.`,
+    '',
+    'New visits through your link no longer count as sales for you. Your dashboard still shows your past sales and commissions.',
+    '',
+    `Your private dashboard: ${input.dashboardLink}`,
+    '',
+    'Thank you for sharing Frontier Lab.',
+    '',
+    'Frontier Lab',
+  ].join('\n')
+  const html = `<p>Hi ${escapeHtml(input.name)},</p>
+<p>We wrote to you on ${longDay(input.warnedAt)} about the partner sales minimum. Your link still has <strong>${orders}</strong> in the last ${input.windowMonths} months, under the ${input.minSales} the program terms ask for, so we turned it off today.</p>
+<p>New visits through your link no longer count as sales for you. Your dashboard still shows your past sales and commissions.</p>
+<p><strong>Your private dashboard:</strong><br><a href="${escapeHtml(input.dashboardLink)}">${escapeHtml(input.dashboardLink)}</a></p>
+<p>Thank you for sharing Frontier Lab.</p>
+<p>Frontier Lab</p>`
+  return send(input.to, subject, text, html)
+}
