@@ -35,7 +35,6 @@ interface AdminPartner {
   source: string
   decidedAt: string | null
   canApplyAgainFrom: string | null
-  minSales: { required: number; salesInWindow: number; checksFrom: string; warnedAt: string | null; deadline: string | null; turnedOffAt: string | null }
 }
 
 // Dates in the admin read like "Dec 14, 2026" (New York time, where the store is run).
@@ -54,27 +53,6 @@ function PartnerDates({ p }: { p: AdminPartner }) {
       {lines.map((line) => <div key={line} className="text-xs text-cream-muted whitespace-nowrap">{line}</div>)}
     </div>
   )
-}
-
-// Where the partner stands on the sales minimum. The daily job does the warning and the turning off by itself.
-function MinimumLine({ p }: { p: AdminPartner }) {
-  const m = p.minSales
-  let text: string
-  let tone = 'text-cream-muted'
-  if (m.turnedOffAt && !p.active) {
-    text = `Link turned off ${formatDay(m.turnedOffAt)}: under ${m.required} sales`
-    tone = 'text-error'
-  } else if (!p.active) {
-    return null
-  } else if (new Date(m.checksFrom) > new Date()) {
-    text = `No sales minimum until ${formatDay(m.checksFrom)}`
-  } else if (m.warnedAt) {
-    text = `Warned ${formatDay(m.warnedAt)}: ${m.salesInWindow}/${m.required} sales. Link turns off ${formatDay(m.deadline)} if still under`
-    tone = 'text-amber'
-  } else {
-    text = `Sales minimum: ${m.salesInWindow}/${m.required} in the last 3 months`
-  }
-  return <div className={`mt-1 text-xs ${tone}`}>{text}</div>
 }
 
 type Tab = 'applications' | 'active' | 'rejected'
@@ -278,7 +256,6 @@ export default function AdminPartnersPage() {
           ) : (
             <StatusPill status={p.active ? 'active' : 'archived'} />
           )}
-          {p.status === 'approved' && <MinimumLine p={p} />}
           <PartnerDates p={p} />
         </div>
       ),
@@ -323,16 +300,11 @@ export default function AdminPartnersPage() {
             Mark paid
           </button>
           <button
-            onClick={(e) => {
-              e.preventDefault()
-              const turnedOffByMinimum = !p.active && p.minSales.turnedOffAt
-              if (turnedOffByMinimum && !window.confirm(`Reactivate ${p.name}'s link? They get a new 3 months with no sales minimum.`)) return
-              void patch(p, { active: !p.active }, () => (turnedOffByMinimum ? `${p.name}'s link is on again, with a new 3 months` : `${p.name} is now ${p.active ? 'inactive' : 'active'}`))
-            }}
+            onClick={(e) => { e.preventDefault(); void patch(p, { active: !p.active }, () => `${p.name} is now ${p.active ? 'inactive' : 'active'}`) }}
             disabled={busyId === p.id}
             className="text-xs font-medium text-cream-muted hover:underline disabled:opacity-40"
           >
-            {p.active ? 'Deactivate' : p.minSales.turnedOffAt ? 'Reactivate link' : 'Activate'}
+            {p.active ? 'Deactivate' : 'Activate'}
           </button>
         </div>
         ),

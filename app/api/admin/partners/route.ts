@@ -6,7 +6,6 @@ import { withStoreAdmin } from '@/lib/with-store-admin'
 import { dashboardUrl, generateAccessToken, partnerCanReapplyFrom, partnerLinks, payableCutoff, toSheetPartner, RESERVED_PARTNER_CODES } from '@/lib/partners'
 import { syncPartnerToSheet } from '@/lib/partner-sheet'
 import { sendPartnerWelcome } from '@/lib/partner-email'
-import { MIN_SALES, minSalesChecksFrom, minSalesDeadline, minSalesWindowStart } from '@/lib/partner-minimum'
 
 const createPartnerSchema = z.object({
   name: z.string().trim().min(1).max(120),
@@ -31,7 +30,6 @@ export const GET = withStoreAdmin(async (_req, { store }) => {
     select: { partnerId: true, subtotal: true, status: true, commissionAmount: true, commissionPaid: true, createdAt: true },
   })
 
-  const windowStart = minSalesWindowStart()
   const rows = partners.map((partner) => {
     const own = orders.filter((o) => o.partnerId === partner.id && !['cancelled', 'refunded'].includes(o.status))
     const earned = own.reduce((sum, o) => sum + (o.commissionAmount ?? 0), 0)
@@ -60,14 +58,6 @@ export const GET = withStoreAdmin(async (_req, { store }) => {
       commissionReady: ready,
       commissionPending: earned - paid - ready,
       canPayNow: ready > 0,
-      minSales: {
-        required: MIN_SALES,
-        salesInWindow: own.filter((o) => o.createdAt >= windowStart).length,
-        checksFrom: minSalesChecksFrom(partner),
-        warnedAt: partner.minSalesWarnedAt,
-        deadline: partner.minSalesWarnedAt ? minSalesDeadline(partner.minSalesWarnedAt) : null,
-        turnedOffAt: partner.minSalesDeactivatedAt,
-      },
       payoutInfo: partner.payoutInfo,
       notes: partner.notes,
       links: partnerLinks(partner.code),

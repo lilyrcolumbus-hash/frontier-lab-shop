@@ -754,10 +754,6 @@ model Partner {
   source                String   @default("admin") // 'admin' | 'signup'
   status                String   @default("approved") // 'pending' (applied, waiting for the owner) | 'approved' | 'rejected'
   decidedAt             DateTime? // when the owner approved or rejected the application (null for older rows and admin-added partners)
-  // Sales minimum (lib/partner-minimum.ts), run by the daily job /api/cron/partner-minimum.
-  minSalesCheckFrom     DateTime? // set when the owner reactivates a link: a new no-minimum period starts here
-  minSalesWarnedAt      DateTime? // when the "under the minimum" warning email went out; cleared when they catch up
-  minSalesDeactivatedAt DateTime? // when the daily job turned the link off for missing the minimum
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
 
