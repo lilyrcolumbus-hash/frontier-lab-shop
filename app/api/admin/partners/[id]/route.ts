@@ -144,7 +144,12 @@ export const PATCH = withStoreAdmin<{ params: { id: string } }>(async (req, { st
       console.error('Stripe refused the code change for partner', partner.id, err)
       return NextResponse.json({ error: 'Stripe refused the change' }, { status: 502 })
     }
-    const updated = await prisma.partner.update({ where: { id: partner.id }, data: { active: parsed.data.active } })
+    // Reactivating a link the sales minimum turned off gives the partner a new no-minimum period.
+    const minimumReset =
+      parsed.data.active && partner.minSalesDeactivatedAt
+        ? { minSalesDeactivatedAt: null, minSalesWarnedAt: null, minSalesCheckFrom: new Date() }
+        : {}
+    const updated = await prisma.partner.update({ where: { id: partner.id }, data: { active: parsed.data.active, ...minimumReset } })
     await syncPartnerToSheet(toSheetPartner(updated))
     return NextResponse.json({ partner: { id: updated.id, active: updated.active } })
   }

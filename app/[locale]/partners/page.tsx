@@ -4,6 +4,7 @@ import { JoinForm } from '@/components/partners/JoinForm'
 import { DEFAULT_PARTNER_COMMISSION, COMMISSION_HOLD_DAYS, PARTNER_TIERS } from '@/lib/partners'
 import { IS_DEMO } from '@/lib/site-mode'
 import { REF_LINK_DAYS } from '@/lib/ref-code'
+import { MIN_SALES, MIN_SALES_EXTRA_MONTHS, MIN_SALES_FIRST_MONTHS, MIN_SALES_WINDOW_MONTHS } from '@/lib/partner-minimum'
 
 export const metadata = {
   title: 'Partner Program',
@@ -53,12 +54,12 @@ export default async function PartnersPage({ params }: { params: { locale: strin
       text: 'There is no fixed end date. Your partnership continues until you or Frontier Lab ends it.',
     },
     {
-      title: 'Your first 3 months',
-      text: 'There is no sales minimum during your first 3 months after approval.',
+      title: `Your first ${MIN_SALES_FIRST_MONTHS} months`,
+      text: `There is no sales minimum during your first ${MIN_SALES_FIRST_MONTHS} months after approval.`,
     },
     {
       title: 'Staying active',
-      text: 'After your first 3 months, we ask for at least 10 referred orders every 3 months. If you miss it, we will let you know and give you one more month before your link is removed.',
+      text: `After your first ${MIN_SALES_FIRST_MONTHS} months, we ask for at least ${MIN_SALES} referred orders every ${MIN_SALES_WINDOW_MONTHS} months. If you miss it, we will let you know by email and give you ${MIN_SALES_EXTRA_MONTHS === 1 ? 'one more month' : `${MIN_SALES_EXTRA_MONTHS} more months`} before your link is turned off.`,
     },
     {
       title: 'Commission rates',
